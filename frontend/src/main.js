@@ -178,6 +178,7 @@ function recordCard(item) {
     ${evidenceTimeoutReady ? `<button class="btn secondary timeout-button" type="button" data-contract="${escapeHtml(EV_ADDR)}" data-action="finalize-timeout" data-id="${escapeHtml(ev.id)}">Finalize evidence timeout</button>` : ''}
     ${quoteTimeoutReady ? `<button class="btn secondary timeout-button" type="button" data-contract="${escapeHtml(QM_ADDR)}" data-action="finalize-timeout" data-id="${escapeHtml(check.id)}">Finalize quote timeout</button>` : ''}
     ${evStatus === 'PENDING' && !evidenceTimeoutReady ? `<button class="btn timeout-button" type="button" data-contract="${escapeHtml(EV_ADDR)}" data-action="judge" data-method="judge_evidence" data-id="${escapeHtml(ev.id)}">Run evidence judgment</button>` : ''}
+    ${evStatus === 'ACCEPTED' && !check ? `<button class="btn timeout-button" type="button" data-action="start-check" data-id="${escapeHtml(ev.id)}" data-article="${escapeHtml(ev.article_url)}" data-source="${escapeHtml(ev.source_url)}" data-quote="${escapeHtml(quote)}">Start quote check</button>` : ''}
     ${verdict === 'PENDING' && check && !quoteTimeoutReady ? `<button class="btn timeout-button" type="button" data-contract="${escapeHtml(QM_ADDR)}" data-action="judge" data-method="judge_check" data-id="${escapeHtml(check.id)}">Run quote judgment</button>` : ''}
   </article></div>`;
 }
@@ -660,7 +661,41 @@ document.getElementById('records-container').addEventListener('click', async eve
   }
 });
 
-document.getElementById('timeline-filter').addEventListener('change', () => renderRecords(recordsCache));document.getElementById('refresh-button').addEventListener('click', loadRecords);
+document.getElementById('records-container').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-action="start-check"]');
+  if (!button) return;
+  if (!writeClient || !account) {
+    submitMessage.className = 'message error';
+    submitMessage.textContent = 'Connect MetaMask to start the quote check.';
+    return;
+  }
+
+  button.disabled = true;
+  const original = button.textContent;
+  button.textContent = 'Confirm in MetaMask…';
+  try {
+    const validationId = Number(button.dataset.id);
+    const txHash = await writeWithFees(QM_ADDR, 'start_check', [
+      validationId,
+      button.dataset.article,
+      button.dataset.source,
+      button.dataset.quote
+    ]);
+    button.textContent = 'Waiting for the network…';
+    await settleTransaction(txHash);
+    submitMessage.className = 'message success';
+    submitMessage.textContent = `Quote check created for evidence ${validationId}.`;
+    await loadRecords();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = original;
+    submitMessage.className = 'message error';
+    submitMessage.textContent = error?.message || String(error);
+  }
+});
+
+document.getElementById('timeline-filter').addEventListener('change', () => renderRecords(recordsCache));
+document.getElementById('refresh-button').addEventListener('click', loadRecords);
 setInterval(loadRecords, 10 * 60 * 1000);
 
 document.getElementById('network-name').textContent = chain.name.toUpperCase();
