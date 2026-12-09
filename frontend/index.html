@@ -3,52 +3,410 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f2eddf" />
-  <title>News Quote Verifier — Accuracy Registry</title>
+  <meta name="theme-color" content="#07040f" />
+  <title>News Quote Verifier — Accuracy Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    :root{--canvas:#f3efe3;--paper:#fbf8ee;--paper-2:#ebe5d4;--ink:#171714;--muted:#6d6a61;--rule:#c9c2ad;--rule-dark:#25251f;--red:#bb3b32;--red-dark:#8e2d26;--olive:#68733d;--olive-pale:#dde0c2;--amber:#a66e29;--green:#4f6540}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px;background:var(--canvas);color:var(--ink);font-family:"Arial Narrow","Helvetica Neue",Arial,sans-serif}button,input,textarea,select{font:inherit}a{color:inherit}
-    .shell{min-height:100vh;display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr)}
-    .sidebar{grid-row:1/3;position:sticky;top:0;height:100vh;border-right:1px solid var(--rule-dark);background:var(--paper-2);padding:22px 16px;display:flex;flex-direction:column}.brand{height:38px;display:flex;align-items:center;gap:11px;padding:0 6px;margin-bottom:32px}.brand-mark{width:34px;height:34px;border:1px solid var(--ink);background:var(--red);color:#fff8e9;display:grid;place-items:center;font:800 11px/1 Georgia,serif;letter-spacing:-.03em}.brand-name{font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:.9}.brand-name small{display:block;font-family:"Arial Narrow",Arial,sans-serif;color:var(--muted);font-size:8px;letter-spacing:.18em;margin-top:7px}.nav-label{font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding:0 8px;margin:18px 0 8px}.nav{display:grid;gap:4px}.nav a{height:42px;border:1px solid transparent;display:flex;align-items:center;gap:11px;padding:0 9px;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.02em}.nav a.active{border-color:var(--rule-dark);background:var(--paper);box-shadow:3px 3px 0 var(--rule)}.nav a.active:before{content:"";width:7px;height:7px;background:var(--red)}.nav-icon{width:15px;color:var(--red);font-size:13px;text-align:center}.sidebar-foot{margin-top:auto;border-top:1px solid var(--rule);padding:14px 7px 2px}.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--olive);border:1px solid var(--ink);margin-right:8px}.sidebar-foot p{font-size:9px;color:var(--muted);margin:8px 0 0}
-    .topbar{grid-column:2;height:76px;border-bottom:1px solid var(--rule-dark);background:rgba(243,239,227,.96);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:20}.crumb{font-size:9px;letter-spacing:.14em;text-transform:uppercase}.crumb strong{color:var(--red);margin-left:7px}.top-actions{display:flex;align-items:center;gap:9px}.network-state{height:36px;border:1px solid var(--rule-dark);background:var(--paper);display:flex;align-items:center;gap:8px;padding:0 11px;font-size:9px;font-weight:800}.network-state b{color:var(--olive)}.icon-btn{width:36px;height:36px;border:1px solid var(--rule-dark);background:var(--red);color:#fff;cursor:pointer;font-size:16px}.icon-btn:hover{background:var(--red-dark)}
-    .main{grid-column:2;width:100%;max-width:1500px;padding:26px 30px 56px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;border-bottom:1px solid var(--rule-dark);padding-bottom:14px}.eyebrow{color:var(--red);font-size:9px;text-transform:uppercase;letter-spacing:.18em;font-weight:800;margin-bottom:7px}.page-head h1{font-family:Georgia,"Times New Roman",serif;font-size:32px;line-height:1;margin:0;letter-spacing:-.035em}.page-head p{font-size:11px;color:var(--muted);margin:8px 0 0}.last-sync{font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--rule-dark);background:var(--paper);margin-bottom:18px}.stat{min-height:96px;padding:15px 16px;border-right:1px solid var(--rule);position:relative}.stat:last-child{border-right:0}.stat-label{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:800}.stat-value{font-family:Georgia,"Times New Roman",serif;font-size:30px;margin-top:10px;font-variant-numeric:tabular-nums}.stat-bar{position:absolute;left:16px;right:16px;bottom:11px;height:3px;background:var(--paper-2)}.stat-bar i{display:block;height:100%;background:var(--red)}
-    .workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.45fr);gap:18px;align-items:start}.left-stack{display:grid;gap:18px}.panel{border:1px solid var(--rule-dark);background:var(--paper);overflow:hidden}.panel-head{height:52px;border-bottom:1px solid var(--rule-dark);display:flex;align-items:center;justify-content:space-between;padding:0 16px}.panel-title{font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:700}.panel-meta{font-size:8px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
-    .submit-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px}.field{display:grid;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.11em;font-weight:800}.field input,.field select,.field textarea{width:100%;background:#fffdf7;border:1px solid var(--rule);color:var(--ink);border-radius:0;padding:11px 12px;outline:none;font-size:11px}.field input:focus,.field textarea:focus{border-color:var(--red);box-shadow:3px 3px 0 var(--rule)}.field textarea{min-height:78px;resize:vertical}.field input::placeholder,.field textarea::placeholder{color:#99958a}.actions{grid-column:1/-1;display:flex;align-items:center;gap:8px;border-top:1px solid var(--rule);padding-top:14px;flex-wrap:wrap}.btn{height:40px;border:1px solid var(--rule-dark);border-radius:0;padding:0 14px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;cursor:pointer}.btn.secondary{background:var(--paper-2);color:var(--ink)}.btn.primary{background:var(--red);border-color:var(--red-dark);color:#fff}.btn.primary:hover{background:var(--red-dark)}.btn:disabled{opacity:.5;cursor:not-allowed}.message{font-size:9px;color:var(--muted);margin-left:auto}.message.error{color:var(--red-dark)}.message.success{color:var(--green)}
-    .side-rail{display:grid;gap:18px}.rail-card{border:1px solid var(--rule-dark);background:var(--paper);padding:15px}.rail-card h3{font-size:9px;text-transform:uppercase;letter-spacing:.14em;margin:0 0 12px}.contract-row{display:grid;grid-template-columns:38px 1fr;gap:9px;padding:10px 0;border-top:1px solid var(--rule)}.contract-row:first-of-type{border-top:0}.contract-tag{width:32px;height:32px;border:1px solid var(--rule-dark);background:var(--paper-2);display:grid;place-items:center;font-family:Georgia,serif;font-size:9px;color:var(--red)}.contract-row strong{display:block;font-size:10px}.contract-row code,.contract-row a{display:block;font-size:8px;color:var(--muted);margin-top:4px;text-decoration:none;overflow-wrap:anywhere}.contract-row a{text-decoration:underline;text-underline-offset:3px}.system-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.system-cell{border:1px solid var(--rule);padding:9px}.system-cell span{display:block;color:var(--muted);font-size:8px;text-transform:uppercase}.system-cell b{display:block;font-size:10px;margin-top:5px}
-    .timeline-panel{grid-column:1/-1}.timeline-filter{height:30px;border:1px solid var(--rule);background:var(--paper);border-radius:0;color:var(--ink);font-size:9px;padding:0 8px}.timeline{padding:5px 16px 16px}.timeline-item{display:grid;grid-template-columns:44px minmax(0,1fr);position:relative}.timeline-track{display:flex;justify-content:center}.timeline-track:after{content:"";position:absolute;top:42px;bottom:0;width:1px;background:var(--rule)}.timeline-item:last-child .timeline-track:after{display:none}.timeline-node{z-index:1;margin-top:16px;width:27px;height:27px;border:1px solid var(--rule-dark);border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:8px}.report-card{margin:8px 0 8px 8px;border:1px solid var(--rule);background:#fffdf5;padding:13px}.report-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.report-title{font-family:Georgia,serif;font-size:13px}.report-meta{font-size:8px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.status-badge{height:23px;border:1px solid var(--rule-dark);border-radius:999px;padding:0 9px;display:inline-flex;align-items:center;font-size:8px;font-weight:900;white-space:nowrap}.status-met{color:var(--green);background:var(--olive-pale)}.status-not-met{color:var(--red-dark);background:#eed7d1}.status-pending{color:#704918;background:#eadab9}.status-insufficient{color:var(--muted);background:var(--paper-2)}.badge-row{display:flex;gap:6px;flex-wrap:wrap}.report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px}.report-field{border-left:1px solid var(--rule);padding-left:8px}.report-field span{display:block;font-size:8px;color:var(--muted);text-transform:uppercase}.report-field strong,.report-field a{display:block;font-size:9px;margin-top:5px;overflow-wrap:anywhere}.quote-line{margin-top:10px;border-left:3px solid var(--rule-dark);padding:8px 10px;background:var(--paper-2);font-family:Georgia,serif;font-size:11px}.excerpt{margin-top:9px;border-left:3px solid var(--olive);padding:8px 10px;background:var(--olive-pale);font-family:Georgia,serif;font-size:10px}.excerpt.bad{border-left-color:var(--red);background:#f2e0dc}.rationale{margin-top:8px;font-size:9px;color:#4e4d46;line-height:1.55}.detail-line{margin-top:8px;font-size:9px;color:var(--muted)}.stages{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}.stage{font-size:8px;border:1px solid var(--rule);padding:4px 7px;color:var(--muted)}.stage.done{border-color:var(--olive);color:var(--green);background:var(--olive-pale)}.stage.fail{border-color:var(--red);color:var(--red-dark);background:#f2e0dc}.stage.wait{border-color:var(--amber);color:#704918;background:#eadab9}.empty,.loading{padding:38px;text-align:center;color:var(--muted);font-size:10px}.tx-link{color:var(--red-dark);text-decoration:underline;text-underline-offset:3px;font-size:8px}
-    .demo-list{display:grid;gap:8px;padding:12px 16px 16px}.demo-row{border:1px solid var(--rule);background:#fffdf5;padding:10px 11px}.demo-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.demo-name{font-family:Georgia,serif;font-size:11px}.demo-quote{font-size:9px;color:#4e4d46;margin-top:6px;font-style:italic}.demo-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}.timeout-button{margin-top:10px}
-    @media(max-width:1100px){.workspace{grid-template-columns:1fr}.side-rail{grid-template-columns:1fr 1fr}.timeline-panel{grid-column:1/-1}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
-    @media(max-width:760px){.shell{grid-template-columns:64px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr)}.sidebar{padding:12px 7px}.brand{padding:0 8px;margin-bottom:24px}.brand-name,.nav-label,.nav a span:not(.nav-icon),.sidebar-foot p{display:none}.brand-mark{width:32px;height:32px}.nav a{justify-content:center;padding:0}.nav a.active:before{display:none}.nav-icon{width:auto}.topbar{grid-column:2;height:64px;padding:0 14px}.main{grid-column:2;padding:18px 14px 42px}.top-actions .network-state{display:none}.page-head h1{font-size:25px}.page-head p{display:none}.submit-form{grid-template-columns:1fr}.field.full,.actions{grid-column:1}.message{width:100%;margin:5px 0 0}.side-rail{grid-template-columns:1fr}.report-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:480px){.shell{grid-template-columns:1fr}.sidebar{display:none}.topbar,.main{grid-column:1}.topbar{height:64px}.page-head h1{font-size:21px}.stats{grid-template-columns:1fr 1fr}.stat{min-height:82px;padding:12px}.stat-value{font-size:24px}.timeline-item{grid-template-columns:34px minmax(0,1fr)}.timeline-node{width:23px;height:23px}.report-card{margin-left:4px}.actions .btn{flex:1}}
+    :root{
+      --void:#07040f;
+      --surface:#0e0819;
+      --surface-2:#150d24;
+      --line:rgba(233,222,255,.14);
+      --line-strong:rgba(233,222,255,.3);
+      --ink:#f2ecff;
+      --muted:#9686bb;
+      --lime:#c8ff3d;
+      --cyan:#4ce8ff;
+      --magenta:#ff2e88;
+      --amber:#ffb020;
+      --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+      --sans:"Space Grotesk","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:118px}
+    body{
+      margin:0;min-width:320px;background:var(--void);color:var(--ink);
+      font-family:var(--sans);font-size:14px;line-height:1.5;
+      background-image:
+        radial-gradient(900px 520px at 12% -10%, rgba(255,46,136,.16), transparent 65%),
+        radial-gradient(820px 560px at 92% 4%, rgba(76,232,255,.13), transparent 62%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 76px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.028) 0 1px, transparent 1px 76px);
+      background-attachment:fixed;
+    }
+    ::selection{background:var(--lime);color:#000}
+    a{color:inherit}
+    button,input,textarea,select{font:inherit;color:inherit}
+    code{font-family:var(--mono)}
+
+    .app{max-width:1320px;margin:0 auto;padding:0 26px 80px}
+
+    /* ---------- masthead ---------- */
+    .masthead{
+      display:flex;align-items:center;gap:28px;flex-wrap:wrap;
+      padding:22px 0 18px;border-bottom:1px solid var(--line-strong);
+      position:sticky;top:0;z-index:30;
+      background:linear-gradient(180deg, var(--void) 72%, rgba(7,4,15,.86));
+      backdrop-filter:blur(10px);
+    }
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+    .brand-mark{
+      width:44px;height:44px;display:grid;place-items:center;border-radius:2px;
+      background:var(--lime);color:#05030c;font-weight:700;font-size:13px;letter-spacing:-.04em;
+      box-shadow:0 0 0 1px #000, 0 0 26px rgba(200,255,61,.45);
+    }
+    .brand-name{font-size:15px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1}
+    .brand-name small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:var(--muted);margin-top:7px;font-weight:400}
+    .tabs{display:flex;gap:2px;margin-left:6px;flex-wrap:wrap}
+    .tabs a{
+      text-decoration:none;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+      padding:9px 12px;color:var(--muted);border-bottom:2px solid transparent;
+    }
+    .tabs a:hover{color:var(--ink)}
+    .tabs a.on{color:var(--ink);border-bottom-color:var(--lime)}
+    .mast-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+    .network-state{
+      display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+      border:1px solid var(--line-strong);padding:8px 11px;border-radius:2px;color:var(--muted);
+    }
+    .network-state b{color:var(--lime);font-weight:500}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);display:inline-block;animation:pulse 2.4s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    .icon-btn{
+      width:38px;height:38px;border:1px solid var(--line-strong);border-radius:2px;background:transparent;
+      color:var(--ink);cursor:pointer;font-size:16px;transition:.18s;
+    }
+    .icon-btn:hover{background:var(--lime);color:#05030c;border-color:var(--lime)}
+
+    /* ---------- hero ---------- */
+    .hero{padding:64px 0 34px;border-bottom:1px solid var(--line)}
+    .kicker{
+      font-family:var(--mono);font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--magenta);
+      margin:0 0 18px;
+    }
+    .hero h1{
+      margin:0;font-size:clamp(46px,8.6vw,118px);line-height:.86;letter-spacing:-.055em;font-weight:700;text-transform:uppercase;
+    }
+    .hero h1 em{font-style:normal;color:var(--lime);}
+    .hero-row{display:flex;gap:36px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-top:24px}
+    .dek{max-width:56ch;margin:0;color:var(--muted);font-size:15px}
+    .hero-meta{display:flex;gap:22px;flex-wrap:wrap;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted)}
+    .hero-meta b{display:block;color:var(--ink);font-weight:500;margin-top:5px;letter-spacing:.06em}
+
+    /* ---------- stats ---------- */
+    .stats{
+      display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+      border-bottom:1px solid var(--line);
+    }
+    .stat{padding:26px 22px 28px;border-right:1px solid var(--line);position:relative}
+    .stat:last-child{border-right:0}
+    .stat-label{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+    .stat-value{font-size:clamp(38px,4.4vw,58px);line-height:1;font-weight:700;letter-spacing:-.05em;margin:12px 0 14px}
+    .stat:nth-child(2) .stat-value{color:var(--lime)}
+    .stat:nth-child(3) .stat-value{color:var(--magenta)}
+    .stat:nth-child(4) .stat-value{color:var(--cyan)}
+    .stat-bar{height:2px;background:rgba(255,255,255,.12);overflow:hidden}
+    .stat-bar i{display:block;height:100%;background:var(--ink);width:35%;transition:width .4s}
+
+    /* ---------- layout ---------- */
+    .cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.6fr);gap:0;border-bottom:1px solid var(--line)}
+    .cols > *{padding:34px 30px 38px}
+    .cols > *:first-child{border-right:1px solid var(--line)}
+    .block{padding:34px 0 40px;border-bottom:1px solid var(--line)}
+    .block-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+    .block-title{font-size:20px;font-weight:600;letter-spacing:-.02em;margin:0}
+    .block-title span{color:var(--lime)}
+    .block-meta{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+    /* ---------- form ---------- */
+    .submit-form{display:grid;gap:20px}
+    .field{display:grid;gap:9px}
+    .field label{
+      font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+    }
+    .field input,.field textarea{
+      width:100%;background:rgba(255,255,255,.035);border:1px solid var(--line-strong);border-radius:2px;
+      padding:14px 14px;font-size:13px;font-family:var(--mono);outline:none;transition:.18s;
+    }
+    .field textarea{min-height:96px;resize:vertical;line-height:1.6}
+    .field input:focus,.field textarea:focus{border-color:var(--lime);background:rgba(200,255,61,.05);box-shadow:0 0 22px rgba(200,255,61,.14)}
+    .field input::placeholder,.field textarea::placeholder{color:#6d5f8d}
+    .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:6px}
+    .btn{
+      height:44px;border-radius:2px;border:1px solid var(--line-strong);padding:0 20px;cursor:pointer;
+      font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+      background:transparent;color:var(--ink);transition:.18s;
+    }
+    .btn:hover{border-color:var(--ink)}
+    .btn.primary{background:var(--lime);border-color:var(--lime);color:#05030c}
+    .btn.primary:hover{box-shadow:0 0 26px rgba(200,255,61,.45)}
+    .btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+    .message{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted);margin-left:auto;max-width:44ch}
+    .message.error{color:var(--magenta)}
+    .message.success{color:var(--lime)}
+
+    /* ---------- side rail ---------- */
+    .rail{display:grid;gap:30px;align-content:start}
+    .rail h3{font-family:var(--mono);font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+    .contract-row{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+    .contract-row:first-of-type{border-top:0;padding-top:0}
+    .contract-tag{
+      width:36px;height:36px;display:grid;place-items:center;border-radius:2px;
+      background:rgba(76,232,255,.1);border:1px solid rgba(76,232,255,.35);color:var(--cyan);
+      font-family:var(--mono);font-size:11px;font-weight:700;
+    }
+    .contract-row strong{display:block;font-size:13px;font-weight:600}
+    .contract-row code,.contract-row a{display:block;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:5px;text-decoration:none;overflow-wrap:anywhere}
+    .contract-row a:hover{color:var(--lime)}
+    .system-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+    .system-cell{background:var(--surface);padding:12px}
+    .system-cell span{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+    .system-cell b{display:block;font-size:11px;font-weight:500;margin-top:6px}
+    .rail-note{font-family:var(--mono);font-size:10px;line-height:1.7;color:var(--muted);margin:14px 0 0}
+
+    /* ---------- records ---------- */
+    .timeline-filter{
+      height:34px;border:1px solid var(--line-strong);border-radius:2px;background:transparent;
+      font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:0 10px;color:var(--ink);
+    }
+    .timeline-filter:focus{outline:1px solid var(--lime)}
+    .timeline{padding:0}
+    .timeline-item{display:grid;grid-template-columns:112px minmax(0,1fr);border-bottom:1px solid var(--line);transition:.2s}
+    .timeline-item:last-child{border-bottom:0}
+    .timeline-item:hover{background:rgba(255,255,255,.022)}
+    .timeline-track{display:flex;justify-content:flex-start;padding:30px 0 0 4px;border-right:1px solid var(--line)}
+    .timeline-node{
+      font-family:var(--mono);font-size:26px;font-weight:700;color:var(--lime);letter-spacing:-.06em;line-height:1;
+    }
+    .timeline-node:before{content:"#";font-size:12px;color:var(--muted);margin-right:2px;letter-spacing:0}
+    .report-card{padding:28px 26px 30px 22px;position:relative}
+    .report-top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}
+    .report-title{font-size:17px;font-weight:600;letter-spacing:-.02em}
+    .report-meta{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:7px;overflow-wrap:anywhere;line-height:1.7}
+    .badge-row{display:flex;gap:7px;flex-wrap:wrap}
+    .status-badge{
+      display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:2px;
+      font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.12em;white-space:nowrap;
+      border:1px solid transparent;
+    }
+    .status-met{background:var(--lime);color:#05030c}
+    .status-not-met{background:var(--magenta);color:#fff}
+    .status-pending{background:transparent;color:var(--amber);border-color:var(--amber)}
+    .status-insufficient{background:transparent;color:var(--muted);border-color:var(--line-strong)}
+    .quote-line{
+      margin:18px 0 0 12px;padding:4px 0 4px 18px;border-left:2px solid var(--cyan);
+      font-size:19px;line-height:1.45;letter-spacing:-.015em;color:var(--ink);
+    }
+    .report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px;margin-left:12px}
+    .report-field span{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+    .report-field strong,.report-field a{display:block;font-family:var(--mono);font-size:10px;margin-top:7px;overflow-wrap:anywhere}
+    .report-field a{color:var(--cyan);text-decoration:none}
+    .report-field a:hover{text-decoration:underline;text-underline-offset:3px}
+    .detail-line{margin:14px 0 0 12px;font-size:12px;color:var(--muted);line-height:1.7}
+    .detail-line strong{color:var(--ink);font-weight:600}
+    .excerpt{
+      margin:14px 0 0 12px;padding:15px 18px;background:rgba(200,255,61,.07);
+      border-left:2px solid var(--lime);font-size:13px;line-height:1.7;color:#e8ffb8;
+    }
+    .excerpt.bad{background:rgba(255,46,136,.08);border-left-color:var(--magenta);color:#ffc7dd}
+    .rationale{margin:12px 0 0 12px;font-size:12px;color:var(--muted);line-height:1.75}
+    .rationale strong{color:var(--ink);font-weight:600}
+    .stages{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0 0 12px}
+    .stage{
+      font-family:var(--mono);font-size:9px;letter-spacing:.08em;padding:5px 9px;border-radius:2px;
+      border:1px solid var(--line-strong);color:var(--muted);
+    }
+    .stage.done{border-color:rgba(200,255,61,.5);color:var(--lime);background:rgba(200,255,61,.08)}
+    .stage.fail{border-color:rgba(255,46,136,.5);color:var(--magenta);background:rgba(255,46,136,.08)}
+    .stage.wait{border-color:rgba(255,176,32,.5);color:var(--amber);background:rgba(255,176,32,.07)}
+    .demo-links{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0 0 12px}
+    .tx-link{
+      font-family:var(--mono);font-size:10px;color:var(--muted);text-decoration:none;
+      border-bottom:1px solid rgba(150,134,187,.4);padding-bottom:2px;
+    }
+    .tx-link:hover{color:var(--lime);border-bottom-color:var(--lime)}
+    .timeout-button{margin:16px 0 0 12px}
+    .empty,.loading{padding:56px 24px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:.06em}
+
+    /* ---------- demo ---------- */
+    .demo-list{display:grid;gap:0}
+    .demo-row{border-top:1px solid var(--line);padding:22px 0}
+    .demo-row:first-child{border-top:0;padding-top:0}
+    .demo-top{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+    .demo-name{font-size:15px;font-weight:600;letter-spacing:-.01em}
+    .demo-quote{
+      font-size:13px;color:var(--muted);margin-top:8px;font-style:italic;line-height:1.65;
+      padding-left:14px;border-left:1px solid var(--line-strong);max-width:86ch;
+    }
+    .demo-links{margin-top:12px}
+
+    /* ---------- footer ---------- */
+    .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:34px 0 0}
+    .foot p{font-family:var(--mono);font-size:10px;color:var(--muted);margin:0;max-width:70ch;line-height:1.8}
+    .foot-links{display:flex;gap:18px;flex-wrap:wrap}
+
+    /* ---------- responsive ---------- */
+    @media(max-width:1080px){
+      .cols{grid-template-columns:1fr}
+      .cols > *{padding:30px 0}
+      .cols > *:first-child{border-right:0;border-bottom:1px solid var(--line)}
+      .rail{grid-template-columns:1fr 1fr}
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .stat:nth-child(2){border-right:0}
+      .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+    }
+    @media(max-width:760px){
+      .app{padding:0 18px 60px}
+      .masthead{gap:14px;padding:16px 0 12px}
+      .tabs{width:100%;order:3;margin-left:0;overflow-x:auto;flex-wrap:nowrap}
+      .hero{padding:44px 0 26px}
+      .hero-row{gap:20px}
+      .timeline-item{grid-template-columns:64px minmax(0,1fr)}
+      .timeline-track{padding-top:26px}
+      .timeline-node{font-size:19px}
+      .report-card{padding:24px 0 26px;margin-right:0}
+      .report-grid{grid-template-columns:1fr;gap:12px}
+      .quote-line{font-size:16px}
+      .rail{grid-template-columns:1fr}
+    }
+    @media(max-width:520px){
+      .stats{grid-template-columns:1fr 1fr}
+      .stat{padding:20px 14px 22px}
+      .hero h1{font-size:44px}
+      .message{margin-left:0;width:100%}
+      .actions .btn{flex:1}
+      .tabs a{padding:8px 9px;font-size:9px}
+    }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar">
-      <div class="brand"><div class="brand-mark"><span>NQ</span></div><div class="brand-name">NEWS/QUOTE<small>ACCURACY REGISTRY</small></div></div>
-      <div class="nav-label">Console</div>
-      <nav class="nav"><a class="active" href="#overview"><span class="nav-icon">◼</span><span>Overview</span></a><a href="#submission"><span class="nav-icon">✎</span><span>Submit evidence</span></a><a href="#records"><span class="nav-icon">≡</span><span>Accuracy records</span></a><a href="#demo"><span class="nav-icon">✓</span><span>Verified runs</span></a></nav>
-      <div class="nav-label">Network</div>
-      <nav class="nav"><a id="explorer-link" href="#" target="_blank" rel="noopener"><span class="nav-icon">↗</span><span>Explorer</span></a><a id="rpc-link" href="#" target="_blank" rel="noopener"><span class="nav-icon">◈</span><span>RPC endpoint</span></a></nav>
-      <div class="sidebar-foot"><div><span class="live-dot"></span><span id="side-status" style="font-size:10px">Connecting…</span></div><p id="chain-info">Connecting to GenLayer…</p></div>
-    </aside>
-    <header class="topbar"><div class="crumb">News Quote Verifier / <strong>Evidence → quote match</strong></div><div class="top-actions"><div class="network-state"><span class="live-dot"></span><span id="network-name">GENLAYER</span><b id="network-id">—</b></div><button class="icon-btn" title="Refresh records" id="refresh-button" aria-label="Refresh records">⟳</button></div></header>
-    <main class="main" id="overview">
-      <div class="page-head"><div><div class="eyebrow">Two-stage Intelligent Contracts</div><h1>Quote accuracy registry</h1><p>Archive evidence is validated first, then the quote is matched against the primary source</p></div><div class="last-sync" id="last-sync">SYNC — —</div></div>
-      <section class="stats" aria-label="Latest registry statistics"><div class="stat"><div class="stat-label">Latest evidence packages</div><div class="stat-value" id="stat-evidence">—</div><div class="stat-bar"><i id="stat-evidence-bar" style="width:35%"></i></div></div><div class="stat"><div class="stat-label">Accepted in latest set</div><div class="stat-value" id="stat-accepted">—</div><div class="stat-bar"><i style="width:58%;background:#68733d"></i></div></div><div class="stat"><div class="stat-label">Rejected in latest set</div><div class="stat-value" id="stat-rejected">—</div><div class="stat-bar"><i style="width:42%;background:#a66e29"></i></div></div><div class="stat"><div class="stat-label">Quote checks in latest set</div><div class="stat-value" id="stat-checks">—</div><div class="stat-bar"><i style="width:100%;background:#68733d"></i></div></div></section>
-      <div class="workspace"><div class="left-stack">
-          <section class="panel" id="submission"><div class="panel-head"><div class="panel-title">Submit evidence package</div><div class="panel-meta">MetaMask required</div></div><form id="submit-form" class="submit-form" novalidate>
-            <div class="field full"><label for="article-url">Flagged article — archive capture</label><input id="article-url" type="url" maxlength="2048" required placeholder="https://web.archive.org/web/20210121071853id_/https://www.bbc.com/news/…"></div>
-            <div class="field full"><label for="source-url">Primary source — archive capture</label><input id="source-url" type="url" maxlength="2048" required placeholder="https://web.archive.org/web/20210120203757id_/https://www.whitehouse.gov/…"></div>
-            <div class="field full"><label for="flagged-quote">Flagged quote</label><textarea id="flagged-quote" minlength="12" maxlength="2000" required placeholder="Paste the exact words the article attributes to the primary source."></textarea></div>
-            <div class="actions"><button id="wallet-button" class="btn secondary" type="button">Connect MetaMask</button><button id="submit-button" class="btn primary" type="submit">Submit for validation</button><span id="submit-message" class="message">Connect MetaMask to submit evidence.</span></div>
-          </form></section>
-        </div>
-        <aside class="side-rail"><section class="rail-card"><h3>Contract registry</h3><div class="contract-row"><div class="contract-tag">EV</div><div><strong>EvidenceValidation</strong><code id="ev-addr">—</code><a id="ev-link" href="#" target="_blank" rel="noopener">Open contract ↗</a></div></div><div class="contract-row"><div class="contract-tag">QM</div><div><strong>QuoteMatch</strong><code id="qm-addr">—</code><a id="qm-link" href="#" target="_blank" rel="noopener">Open contract ↗</a></div></div></section><section class="rail-card"><h3>Protocol state</h3><div class="system-grid"><div class="system-cell"><span>Stage 1</span><b>Evidence</b></div><div class="system-cell"><span>Stage 2</span><b>Quote match</b></div><div class="system-cell"><span>Evidence</span><b>Archive id_</b></div><div class="system-cell"><span>Quote gate</span><b>Evidence ACCEPTED</b></div><div class="system-cell"><span>Grace window</span><b>15 minutes</b></div><div class="system-cell"><span>Timeout result</span><b>INSUFFICIENT_EVIDENCE</b></div></div><p class="panel-meta">Each pipeline step is a separate wallet-funded transaction. QuoteMatch independently verifies the accepted evidence record.</p><p class="panel-meta">A pending record can be finalized by any wallet after its on-chain deadline.</p><p class="panel-meta">Verdicts are AI-assisted evidence assessments, not definitive findings of fact. Review the archived sources and context.</p></section></aside>
-        <section class="panel timeline-panel" id="records"><div class="panel-head"><div class="panel-title">Latest 25 accuracy records</div><select id="timeline-filter" class="timeline-filter"><option value="ALL">ALL STATES</option><option value="PENDING">PENDING</option><option value="ACCEPTED">ACCEPTED</option><option value="REJECTED">REJECTED</option><option value="INSUFFICIENT_EVIDENCE">INSUFFICIENT</option></select></div><div id="records-container" class="timeline"><div class="loading">Querying the selected GenLayer network…</div></div></section>
-        <section class="panel timeline-panel" id="demo"><div class="panel-head"><div class="panel-title">Verified runs</div><div class="panel-meta" id="demo-network">Recorded on selected network</div></div><div id="demo-container" class="demo-list"><div class="loading">Loading recorded runs…</div></div></section>
+  <div class="app">
+    <header class="masthead">
+      <a class="brand" href="#overview">
+        <div class="brand-mark">NQ</div>
+        <div class="brand-name">News/Quote<small>accuracy ledger</small></div>
+      </a>
+      <nav class="tabs">
+        <a class="on" href="#overview">Overview</a>
+        <a href="#submission">Submit</a>
+        <a href="#records">Records</a>
+        <a href="#demo">Verified runs</a>
+      </nav>
+      <div class="mast-actions">
+        <div class="network-state"><span class="live-dot"></span><span id="network-name">GENLAYER</span><b id="network-id">—</b></div>
+        <button class="icon-btn" title="Refresh records" id="refresh-button" aria-label="Refresh records">↻</button>
       </div>
+    </header>
+
+    <main id="overview">
+      <section class="hero">
+        <p class="kicker">Two-stage intelligent contracts</p>
+        <h1>Quote<br><em>accuracy</em><br>ledger</h1>
+        <div class="hero-row">
+          <p class="dek">Archive evidence is validated first. Only accepted evidence reaches the quote check, which compares the attributed sentence with the primary source and returns the exact passage it read.</p>
+          <div class="hero-meta">
+            <div>Network<b id="chain-info">—</b></div>
+            <div>Status<b id="side-status">Connecting…</b></div>
+            <div>Sync<b id="last-sync">SYNC — —</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Latest registry statistics">
+        <div class="stat"><div class="stat-label">Evidence packages</div><div class="stat-value" id="stat-evidence">—</div><div class="stat-bar"><i id="stat-evidence-bar" style="width:35%"></i></div></div>
+        <div class="stat"><div class="stat-label">Accepted</div><div class="stat-value" id="stat-accepted">—</div><div class="stat-bar"><i style="width:58%;background:#c8ff3d"></i></div></div>
+        <div class="stat"><div class="stat-label">Rejected</div><div class="stat-value" id="stat-rejected">—</div><div class="stat-bar"><i style="width:42%;background:#ff2e88"></i></div></div>
+        <div class="stat"><div class="stat-label">Quote checks</div><div class="stat-value" id="stat-checks">—</div><div class="stat-bar"><i style="width:100%;background:#4ce8ff"></i></div></div>
+      </section>
+
+      <div class="cols">
+        <section id="submission">
+          <div class="block-head">
+            <h2 class="block-title">Submit <span>evidence</span></h2>
+            <div class="block-meta">MetaMask required</div>
+          </div>
+          <form id="submit-form" class="submit-form" novalidate>
+            <div class="field">
+              <label for="article-url">Flagged article — archive capture</label>
+              <input id="article-url" type="url" maxlength="2048" required placeholder="https://web.archive.org/web/20210121071853id_/https://www.bbc.com/news/…">
+            </div>
+            <div class="field">
+              <label for="source-url">Primary source — archive capture</label>
+              <input id="source-url" type="url" maxlength="2048" required placeholder="https://web.archive.org/web/20210120203757id_/https://www.whitehouse.gov/…">
+            </div>
+            <div class="field">
+              <label for="flagged-quote">Flagged quote</label>
+              <textarea id="flagged-quote" minlength="12" maxlength="2000" required placeholder="Paste the exact words the article attributes to the primary source."></textarea>
+            </div>
+            <div class="actions">
+              <button id="wallet-button" class="btn" type="button">Connect MetaMask</button>
+              <button id="submit-button" class="btn primary" type="submit">Submit for validation</button>
+              <span id="submit-message" class="message">Connect MetaMask to submit evidence.</span>
+            </div>
+          </form>
+        </section>
+
+        <aside class="rail">
+          <section>
+            <h3>Contract registry</h3>
+            <div class="contract-row">
+              <div class="contract-tag">EV</div>
+              <div><strong>EvidenceValidation</strong><code id="ev-addr">—</code><a id="ev-link" href="#" target="_blank" rel="noopener">Open contract ↗</a></div>
+            </div>
+            <div class="contract-row">
+              <div class="contract-tag">QM</div>
+              <div><strong>QuoteMatch</strong><code id="qm-addr">—</code><a id="qm-link" href="#" target="_blank" rel="noopener">Open contract ↗</a></div>
+            </div>
+          </section>
+          <section>
+            <h3>Protocol state</h3>
+            <div class="system-grid">
+              <div class="system-cell"><span>Stage 1</span><b>Evidence</b></div>
+              <div class="system-cell"><span>Stage 2</span><b>Quote match</b></div>
+              <div class="system-cell"><span>Evidence</span><b>Archive id_</b></div>
+              <div class="system-cell"><span>Gate</span><b>ACCEPTED only</b></div>
+              <div class="system-cell"><span>Grace window</span><b>15 minutes</b></div>
+              <div class="system-cell"><span>Timeout</span><b>INSUFFICIENT</b></div>
+            </div>
+            <p class="rail-note">Each pipeline step is a separate wallet-funded transaction. QuoteMatch independently re-reads the accepted evidence record.</p>
+            <p class="rail-note">A pending record can be finalized by any wallet after its on-chain deadline.</p>
+            <p class="rail-note">Verdicts are AI-assisted evidence assessments, not definitive findings of fact. Review the archived sources and context.</p>
+          </section>
+        </aside>
+      </div>
+
+      <section class="block" id="records">
+        <div class="block-head">
+          <h2 class="block-title">Latest 25 <span>accuracy records</span></h2>
+          <select id="timeline-filter" class="timeline-filter">
+            <option value="ALL">ALL STATES</option>
+            <option value="PENDING">PENDING</option>
+            <option value="ACCEPTED">ACCEPTED</option>
+            <option value="REJECTED">REJECTED</option>
+            <option value="INSUFFICIENT_EVIDENCE">INSUFFICIENT</option>
+          </select>
+        </div>
+        <div id="records-container" class="timeline"><div class="loading">Querying the selected GenLayer network…</div></div>
+      </section>
+
+      <section class="block" id="demo">
+        <div class="block-head">
+          <h2 class="block-title">Verified <span>runs</span></h2>
+          <div class="block-meta" id="demo-network">Recorded on selected network</div>
+        </div>
+        <div id="demo-container" class="demo-list"><div class="loading">Loading recorded runs…</div></div>
+      </section>
     </main>
+
+    <footer class="foot">
+      <p>Every verdict is stored on GenLayer StudioNet and can be re-read from the contracts above. Evidence must be an immutable Wayback capture pinned to a 14-digit timestamp.</p>
+      <div class="foot-links">
+        <a class="tx-link" id="explorer-link" href="#" target="_blank" rel="noopener">Explorer ↗</a>
+        <a class="tx-link" id="rpc-link" href="#" target="_blank" rel="noopener">RPC endpoint ↗</a>
+      </div>
+    </footer>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

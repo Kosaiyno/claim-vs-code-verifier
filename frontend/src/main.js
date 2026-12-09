@@ -331,14 +331,14 @@ async function loadRecords() {
       discoverTransactionLinks(recordsNeedingLinks).then(() => renderRecords(recordsCache));
     }
     renderRecords(records);
-    document.getElementById('side-status').textContent = `${chain.name} live`;
+    document.getElementById('side-status').textContent = 'Live';
   } catch (error) {
     console.warn('registry load failed', error);
     const message = /rate limit/i.test(String(error?.message))
       ? 'The network RPC rate limit was reached. Wait before refreshing.'
       : (error?.message || `The ${chain.name} RPC could not be reached.`);
     renderRecords(recordsCache, message, recordsCache.length > 0);
-    document.getElementById('side-status').textContent = `${chain.name} unavailable`;
+    document.getElementById('side-status').textContent = 'Unavailable';
   } finally {
     loadInFlight = false;
   }
@@ -347,7 +347,7 @@ async function loadRecords() {
 function renderDemo() {
   const container = document.getElementById('demo-container');
   container.innerHTML = demoRuns.map(run => {
-    const expected = [run.expected[0], run.expected[1]].filter(Boolean).join(' &rarr; ');
+    const expected = [run.expected[0], run.expected[1]].filter(Boolean).join(' → ');
     return `<article class="demo-row"><div class="demo-top"><div class="demo-name">${escapeHtml(run.label)}</div><div class="badge-row"><span class="status-badge ${run.evidenceStatus === 'ACCEPTED' || run.evidenceStatus === 'BLOCKED' ? 'status-met' : evidenceClass(run.evidenceStatus)}">${escapeHtml(run.evidenceStatus || '--')}</span>${run.quoteVerdict ? `<span class="status-badge ${quoteClass(run.quoteVerdict)}">${escapeHtml(run.quoteVerdict)}</span>` : ''}</div></div><div class="demo-quote">&ldquo;${escapeHtml(run.quote)}&rdquo;</div><div class="demo-links"><span class="panel-meta">Expected ${escapeHtml(expected)}</span>${run.evidenceId ? `<a class="tx-link" href="${EXPLORER}/address/${escapeHtml(EV_ADDR)}" target="_blank" rel="noopener">Evidence #${escapeHtml(run.evidenceId)}</a>` : '<span class="panel-meta">No transaction (input rejected before submission)</span>'}${run.submitTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.submitTx)}" target="_blank" rel="noopener">Evidence submission ↗</a>` : ''}${run.evidenceJudgmentTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.evidenceJudgmentTx)}" target="_blank" rel="noopener">Evidence judgment ↗</a>` : ''}${run.quoteStartTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.quoteStartTx)}" target="_blank" rel="noopener">Quote check creation ↗</a>` : ''}${run.quoteTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.quoteTx)}" target="_blank" rel="noopener">Quote judgment ↗</a>` : ''}<a class="tx-link" href="${escapeHtml(run.article)}" target="_blank" rel="noopener">Article capture ↗</a><a class="tx-link" href="${escapeHtml(run.source)}" target="_blank" rel="noopener">Source capture ↗</a></div></article>`;
   }).join('');
 }
