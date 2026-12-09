@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#07040f" />
-  <title>News Quote Verifier — Accuracy Ledger</title>
+  <title>Claim vs Code Verifier — Evidence Ledger</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -195,6 +195,8 @@
     .status-not-met{background:var(--magenta);color:#fff}
     .status-pending{background:transparent;color:var(--amber);border-color:var(--amber)}
     .status-insufficient{background:transparent;color:var(--muted);border-color:var(--line-strong)}
+    .status-warn{background:var(--amber);color:#05030c}
+    pre.excerpt{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px}
     .quote-line{
       margin:18px 0 0 12px;padding:4px 0 4px 18px;border-left:2px solid var(--cyan);
       font-size:19px;line-height:1.45;letter-spacing:-.015em;color:var(--ink);
@@ -285,8 +287,8 @@
   <div class="app">
     <header class="masthead">
       <a class="brand" href="#overview">
-        <div class="brand-mark">NQ</div>
-        <div class="brand-name">News/Quote<small>accuracy ledger</small></div>
+        <div class="brand-mark">CV</div>
+        <div class="brand-name">Claim/Code<small>evidence ledger</small></div>
       </a>
       <nav class="tabs">
         <a class="on" href="#overview">Overview</a>
@@ -303,9 +305,9 @@
     <main id="overview">
       <section class="hero">
         <p class="kicker">Two-stage intelligent contracts</p>
-        <h1>Quote<br><em>accuracy</em><br>ledger</h1>
+        <h1>Claim<br><em>vs code</em><br>ledger</h1>
         <div class="hero-row">
-          <p class="dek">Archive evidence is validated first. Only accepted evidence reaches the quote check, which compares the attributed sentence with the primary source and returns the exact passage it read.</p>
+          <p class="dek">A claim document and a commit-pinned code source are validated first. Only accepted evidence reaches the claim check, which decides whether the code actually implements the claim and returns the exact code lines it relied on.</p>
           <div class="hero-meta">
             <div>Network<b id="chain-info">—</b></div>
             <div>Status<b id="side-status">Connecting…</b></div>
@@ -318,7 +320,7 @@
         <div class="stat"><div class="stat-label">Evidence packages</div><div class="stat-value" id="stat-evidence">—</div><div class="stat-bar"><i id="stat-evidence-bar" style="width:35%"></i></div></div>
         <div class="stat"><div class="stat-label">Accepted</div><div class="stat-value" id="stat-accepted">—</div><div class="stat-bar"><i style="width:58%;background:#c8ff3d"></i></div></div>
         <div class="stat"><div class="stat-label">Rejected</div><div class="stat-value" id="stat-rejected">—</div><div class="stat-bar"><i style="width:42%;background:#ff2e88"></i></div></div>
-        <div class="stat"><div class="stat-label">Quote checks</div><div class="stat-value" id="stat-checks">—</div><div class="stat-bar"><i style="width:100%;background:#4ce8ff"></i></div></div>
+        <div class="stat"><div class="stat-label">Claim checks</div><div class="stat-value" id="stat-checks">—</div><div class="stat-bar"><i style="width:100%;background:#4ce8ff"></i></div></div>
       </section>
 
       <div class="cols">
@@ -329,16 +331,16 @@
           </div>
           <form id="submit-form" class="submit-form" novalidate>
             <div class="field">
-              <label for="article-url">Flagged article — archive capture</label>
-              <input id="article-url" type="url" maxlength="2048" required placeholder="https://web.archive.org/web/20210121071853id_/https://www.bbc.com/news/…">
+              <label for="claim-document-url">Claim document — pinned snapshot</label>
+              <input id="claim-document-url" type="url" maxlength="2048" required placeholder="https://raw.githubusercontent.com/owner/repo/40-char-sha/README.md">
             </div>
             <div class="field">
-              <label for="source-url">Primary source — archive capture</label>
-              <input id="source-url" type="url" maxlength="2048" required placeholder="https://web.archive.org/web/20210120203757id_/https://www.whitehouse.gov/…">
+              <label for="code-source-url">Code source — commit-pinned file</label>
+              <input id="code-source-url" type="url" maxlength="2048" required placeholder="https://raw.githubusercontent.com/owner/repo/40-char-sha/contracts/Token.sol">
             </div>
             <div class="field">
-              <label for="flagged-quote">Flagged quote</label>
-              <textarea id="flagged-quote" minlength="12" maxlength="2000" required placeholder="Paste the exact words the article attributes to the primary source."></textarea>
+              <label for="claimed-behavior">Claimed behavior</label>
+              <textarea id="claimed-behavior" minlength="8" maxlength="2000" required placeholder="e.g. Max supply is capped at 1,000,000 tokens and no role can mint past the cap."></textarea>
             </div>
             <div class="actions">
               <button id="wallet-button" class="btn" type="button">Connect MetaMask</button>
@@ -356,30 +358,30 @@
               <div><strong>EvidenceValidation</strong><code id="ev-addr">—</code><a id="ev-link" href="#" target="_blank" rel="noopener">Open contract ↗</a></div>
             </div>
             <div class="contract-row">
-              <div class="contract-tag">QM</div>
-              <div><strong>QuoteMatch</strong><code id="qm-addr">—</code><a id="qm-link" href="#" target="_blank" rel="noopener">Open contract ↗</a></div>
+              <div class="contract-tag">CV</div>
+              <div><strong>ClaimVsCode</strong><code id="cv-addr">—</code><a id="cv-link" href="#" target="_blank" rel="noopener">Open contract ↗</a></div>
             </div>
           </section>
           <section>
             <h3>Protocol state</h3>
             <div class="system-grid">
               <div class="system-cell"><span>Stage 1</span><b>Evidence</b></div>
-              <div class="system-cell"><span>Stage 2</span><b>Quote match</b></div>
-              <div class="system-cell"><span>Evidence</span><b>Archive id_</b></div>
+              <div class="system-cell"><span>Stage 2</span><b>Claim vs code</b></div>
+              <div class="system-cell"><span>Evidence</span><b>Commit SHA / archive</b></div>
               <div class="system-cell"><span>Gate</span><b>ACCEPTED only</b></div>
               <div class="system-cell"><span>Grace window</span><b>15 minutes</b></div>
               <div class="system-cell"><span>Timeout</span><b>INSUFFICIENT</b></div>
             </div>
-            <p class="rail-note">Each pipeline step is a separate wallet-funded transaction. QuoteMatch independently re-reads the accepted evidence record.</p>
+            <p class="rail-note">Each pipeline step is a separate wallet-funded transaction. ClaimVsCode independently re-reads the accepted evidence record.</p>
             <p class="rail-note">A pending record can be finalized by any wallet after its on-chain deadline.</p>
-            <p class="rail-note">Verdicts are AI-assisted evidence assessments, not definitive findings of fact. Review the archived sources and context.</p>
+            <p class="rail-note">Verdicts are AI-assisted evidence assessments, not definitive findings of code intent. Review the pinned sources and context.</p>
           </section>
         </aside>
       </div>
 
       <section class="block" id="records">
         <div class="block-head">
-          <h2 class="block-title">Latest 25 <span>accuracy records</span></h2>
+          <h2 class="block-title">Latest 25 <span>evidence records</span></h2>
           <select id="timeline-filter" class="timeline-filter">
             <option value="ALL">ALL STATES</option>
             <option value="PENDING">PENDING</option>
@@ -401,7 +403,7 @@
     </main>
 
     <footer class="foot">
-      <p>Every verdict is stored on GenLayer StudioNet and can be re-read from the contracts above. Evidence must be an immutable Wayback capture pinned to a 14-digit timestamp.</p>
+      <p>Every verdict is stored on GenLayer StudioNet and can be re-read from the contracts above. Code is pinned to a 40-character commit SHA on raw.githubusercontent.com; claim documents may also be immutable Wayback id_ captures.</p>
       <div class="foot-links">
         <a class="tx-link" id="explorer-link" href="#" target="_blank" rel="noopener">Explorer ↗</a>
         <a class="tx-link" id="rpc-link" href="#" target="_blank" rel="noopener">RPC endpoint ↗</a>

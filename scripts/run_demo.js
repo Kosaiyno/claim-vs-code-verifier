@@ -30,39 +30,14 @@ const account = createAccount(readPrivateKey());
 const client = createClient({ chain, account });
 
 const EV = contracts.EvidenceValidation.address;
-const QM = contracts.QuoteMatch.address;
+const CV = contracts.ClaimVsCode.address;
 const casesFile = path.join(root, 'deploy', 'demo_cases.json');
 const resultsFile = path.join(root, 'deploy', 'demo_results.json');
 const frontendDemoFile = path.join(root, 'frontend', 'src', 'demo.json');
 const spec = JSON.parse(fs.readFileSync(casesFile, 'utf8'));
 const results = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : {};
 
-async function write(address, functionName, args) {
-  const fees = await client.estimateTransactionFeesForWrite({
-    address,
-    functionName,
-    args,
-    value: 0n,
-    leaderOnly: false
-  });
-  return client.writeContract({
-    address, functionName, args, value: 0n, leaderOnly: false,
-    fees: {
-      distribution: fees.distribution,
-      feeValue: fees.feeValue,
-      messageAllocations: fees.messageAllocations || []
-    }
-  });
-}
-
-async function settled(hash) {
-  await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', retries: 120, interval: 5000 });
-  const transaction = await client.getTransaction({ hash });
-  if (transaction.txExecutionResultName !== 'FINISHED_WITH_RETURN') {
-    throw new Error(`Demo transaction ${hash} did not execute successfully (${transaction.txExecutionResultName || 'unknown'}).`);
-  }
-  return transaction;
-}
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function readJson(address, fn, args) {
   const raw = await client.readContract({ address, functionName: fn, args });
@@ -70,123 +45,316 @@ async function readJson(address, fn, args) {
   try { return JSON.parse(s); } catch (e) { return { raw: s }; }
 }
 
-function getExpectedInputBlock(error) {
-  const stderr = error?.cause?.data?.receipt?.genvm_result?.stderr;
-  const match = typeof stderr === 'string'
-    ? stderr.match(/ValueError: (Prompt injection attempt detected[^\r\n]*)/)
-    : null;
-  return match ? match[1] : null;
+async function waitFinalized(hash) {
+  let last = null;
+  for (let attempt = 0; attempt < 240; attempt++) {
+    const transaction = await client.getTransaction({ hash }).catch(() => null);
+    if (transaction) {
+      last = transaction;
+      const status = String(transaction.statusName || transaction.status || '').toUpperCase();
+      if ((status === 'FINALIZED' || Number(transaction.status) === 7) && transaction.txExecutionResultName) {
+        return transaction;
+      }
+    }
+    await sleep(5000);
+  }
+  const detail = last ? JSON.stringify({ status: last.statusName || last.status, exec: last.txExecutionResultName }) : 'no receipt';
+  throw new Error(`Transaction ${hash} did not finalize in 20 minutes (${detail}).`);
+}
+
+async function send(address, functionName, args) {
+  const fees = await client.estimateTransactionFeesForWrite({
+    address,
+    functionName,
+    args,
+    value: 0n,
+    leaderOnly: false
+  });
+  const hash = await client.writeContract({
+    address, functionName, args, value: 0n, leaderOnly: false,
+    fees: {
+      distribution: fees.distribution,
+      feeValue: fees.feeValue,
+      messageAllocations: fees.messageAllocations || []
+    }
+  });
+  const transaction = await waitFinalized(hash);
+  if (transaction.txExecutionResultName !== 'FINISHED_WITH_RETURN') {
+    throw new Error(`${functionName} transaction ${hash} did not execute successfully (${transaction.txExecutionResultName || 'unknown'}).`);
+  }
+  if (transaction.result_name && transaction.result_name !== 'MAJORITY_AGREE' && transaction.result_name !== 'SUCCESS') {
+    throw new Error(`${functionName} transaction ${hash} ended ${transaction.result_name}.`);
+  }
+  return {
+    hash,
+    status: String(transaction.statusName || transaction.status || 'FINALIZED').toUpperCase(),
+    exec: transaction.txExecutionResultName,
+    result: transaction.result_name || ''
+  };
+}
+
+function writeFrontendDemo() {
+  const frontendDemo = Object.entries(results).map(([key, result]) => ({
+    key,
+    label: result.label,
+    claim: result.claim,
+    claimDocument: result.claimDocument,
+    codeSource: result.codeSource,
+    expected: result.expect,
+    evidenceStatus: result.evidenceStatus,
+    verdict: result.verdict,
+    evidenceDetail: result.evidenceDetail,
+    redFlag: result.redFlag,
+    excerpt: result.excerpt,
+    rationale: result.rationale,
+    evidenceId: result.evidenceId,
+    checkId: result.checkId,
+    transactions: result.transactions || []
+  }));
+  fs.writeFileSync(frontendDemoFile, JSON.stringify(frontendDemo, null, 2));
+}
+
+function persist() {
+  fs.writeFileSync(resultsFile, JSON.stringify(results, null, 2));
+  writeFrontendDemo();
+}
+
+async function findEvidence(startId, endId, c) {
+  for (let id = startId + 1; id <= endId; id++) {
+    const candidate = await readJson(EV, 'get_validation', [id]);
+    if (
+      candidate &&
+      String(candidate.claim_document_url) === c.claimDocument &&
+      String(candidate.code_source_url) === c.codeSource &&
+      String(candidate.claimed_behavior_text) === c.claim
+    ) return candidate;
+  }
+  return null;
+}
+
+async function submitCase(name, c) {
+  const before = Number(String(await client.readContract({ address: EV, functionName: 'get_last_id', args: [] })));
+  const tx = await send(EV, 'submit_evidence', [c.claimDocument, c.codeSource, c.claim]);
+  const after = Number(String(await client.readContract({ address: EV, functionName: 'get_last_id', args: [] })));
+  const evidence = await findEvidence(before, after, c);
+  if (!evidence) throw new Error(`Evidence for ${name} finalized, but the record could not be found.`);
+  return { tx, evidence };
+}
+
+async function runNormalCase(name, c) {
+  console.log('\n=== ' + name + ' :: ' + c.label);
+  const row = {
+    label: c.label,
+    claim: c.claim,
+    claimDocument: c.claimDocument,
+    codeSource: c.codeSource,
+    expect: c.expect,
+    transactions: []
+  };
+  const { tx: submitTx, evidence } = await submitCase(name, c);
+  row.submitTx = submitTx.hash;
+  row.transactions.push({ role: 'submit_evidence', ...submitTx });
+  row.evidenceId = evidence.id;
+  row.claimDocumentPin = evidence.claim_document_pin;
+  row.codeSourcePin = evidence.code_source_pin;
+
+  if (evidence.status === 'PENDING') {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const judgment = await send(EV, 'judge_evidence', [evidence.id]);
+        row.evidenceJudgmentTx = judgment.hash;
+        row.transactions.push({ role: 'judge_evidence', ...judgment });
+      } catch (error) {
+        if (attempt === 2) throw error;
+        console.log('judgment attempt failed, retrying:', error.message);
+        continue;
+      }
+      const latest = await readJson(EV, 'get_validation', [evidence.id]);
+      if (latest.status !== 'PENDING') break;
+      console.log('judgment unsettled, retrying');
+    }
+  }
+  const finalEvidence = await readJson(EV, 'get_validation', [evidence.id]);
+  row.evidenceStatus = finalEvidence.status;
+  row.evidenceDetail = finalEvidence.detail;
+  row.redFlag = finalEvidence.red_flag;
+  row.pins = finalEvidence.pins;
+
+  if (finalEvidence.status === 'ACCEPTED') {
+    const start = await send(CV, 'start_check', [
+      finalEvidence.id,
+      c.claimDocument,
+      c.codeSource,
+      c.claim
+    ]);
+    row.checkStartTx = start.hash;
+    row.transactions.push({ role: 'start_check', ...start });
+    const checkId = Number(String(await client.readContract({
+      address: CV,
+      functionName: 'get_check_id_for_validation',
+      args: [finalEvidence.id]
+    })));
+    if (!checkId) throw new Error(`Claim check for evidence ${finalEvidence.id} was not created.`);
+    row.checkId = checkId;
+    let check = await readJson(CV, 'get_check', [checkId]);
+    if (check.status === 'PENDING') {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const judgment = await send(CV, 'judge_check', [checkId]);
+          row.checkJudgmentTx = judgment.hash;
+          row.transactions.push({ role: 'judge_check', ...judgment });
+        } catch (error) {
+          if (attempt === 2) throw error;
+          console.log('claim judgment attempt failed, retrying:', error.message);
+          continue;
+        }
+        check = await readJson(CV, 'get_check', [checkId]);
+        if (check.status !== 'PENDING') break;
+        console.log('claim judgment unsettled, retrying');
+      }
+      check = await readJson(CV, 'get_check', [checkId]);
+    }
+    row.verdict = check.status;
+    row.excerpt = check.excerpt;
+    row.rationale = check.rationale;
+  }
+  row.updatedAt = new Date().toISOString();
+  results[name] = row;
+  persist();
+  console.log(JSON.stringify(row, null, 2));
+}
+
+async function runReplayCase(name, c) {
+  console.log('\n=== ' + name + ' :: ' + c.label);
+  const original = results[c.replayOf];
+  if (!original || !original.evidenceId || !original.checkId) {
+    throw new Error(`Replay case ${name} needs a finished ${c.replayOf} with an evidence id and check id.`);
+  }
+  const countBefore = Number(String(await client.readContract({ address: CV, functionName: 'get_last_id', args: [] })));
+  const tx = await send(CV, 'start_check', [
+    original.evidenceId,
+    original.claimDocument,
+    original.codeSource,
+    original.claim
+  ]);
+  const countAfter = Number(String(await client.readContract({ address: CV, functionName: 'get_last_id', args: [] })));
+  const sameCheckId = Number(String(await client.readContract({
+    address: CV,
+    functionName: 'get_check_id_for_validation',
+    args: [original.evidenceId]
+  })));
+  const check = await readJson(CV, 'get_check', [original.checkId]);
+  const rejected = sameCheckId === original.checkId && countAfter === countBefore;
+  const row = {
+    label: c.label,
+    claim: original.claim,
+    claimDocument: original.claimDocument,
+    codeSource: original.codeSource,
+    expect: c.expect,
+    replayOf: c.replayOf,
+    replayTx: tx.hash,
+    transactions: [{ role: 'start_check_replay', ...tx }],
+    replayCheckId: sameCheckId,
+    originalCheckId: original.checkId,
+    checkCountBefore: countBefore,
+    checkCountAfter: countAfter,
+    verdict: check.status,
+    replayRejected: rejected,
+    evidenceStatus: 'REPLAY_REJECTED',
+    updatedAt: new Date().toISOString()
+  };
+  if (!rejected) throw new Error(`Replay of ${c.replayOf} created a new check or changed the record.`);
+  results[name] = row;
+  persist();
+  console.log(JSON.stringify(row, null, 2));
+}
+
+async function submitExpiringCase(name, c) {
+  console.log('\n=== ' + name + ' :: ' + c.label + ' (submit only)');
+  const { tx, evidence } = await submitCase(name, c);
+  const row = {
+    label: c.label,
+    claim: c.claim,
+    claimDocument: c.claimDocument,
+    codeSource: c.codeSource,
+    expect: c.expect,
+    mode: 'expire',
+    submitTx: tx.hash,
+    transactions: [{ role: 'submit_evidence', ...tx }],
+    evidenceId: evidence.id,
+    evidenceStatus: evidence.status,
+    evidenceDetail: evidence.detail,
+    redFlag: evidence.red_flag,
+    expiresAt: evidence.expires_at,
+    updatedAt: new Date().toISOString()
+  };
+  results[name] = row;
+  persist();
+  return row;
+}
+
+async function finalizeExpiringCase(name, row) {
+  console.log('\n=== ' + name + ' :: waiting for the grace window, then finalize_timeout');
+  const now = Math.floor(Date.now() / 1000);
+  const waitMs = Math.max(0, (Number(row.expiresAt) - now + 30) * 1000);
+  if (waitMs > 0) await sleep(waitMs);
+  let tx = null;
+  let evidence = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      tx = await send(EV, 'finalize_timeout', [row.evidenceId]);
+      evidence = await readJson(EV, 'get_validation', [row.evidenceId]);
+      break;
+    } catch (error) {
+      if (attempt === 5) throw error;
+      console.log('timeout not ready, waiting 30s:', error.message);
+      await sleep(30000);
+    }
+  }
+  if (!evidence) evidence = await readJson(EV, 'get_validation', [row.evidenceId]);
+  row.timeoutTx = tx.hash;
+  row.transactions.push({ role: 'finalize_timeout', ...tx });
+  row.evidenceStatus = evidence.status;
+  row.evidenceDetail = evidence.detail;
+  row.redFlag = evidence.red_flag;
+  row.updatedAt = new Date().toISOString();
+  results[name] = row;
+  persist();
+  console.log(JSON.stringify(row, null, 2));
 }
 
 (async () => {
   const names = process.argv.slice(2).filter(n => n !== 'all');
   const targets = names.length ? names : Object.keys(spec.cases);
+  const expiring = [];
+
   for (const name of targets) {
     const c = spec.cases[name];
-    if (!c) { console.log('unknown case', name); continue; }
-    if (c.source === 'TBD') { console.log('SKIP', name, '- source not chosen yet'); continue; }
-    console.log('\n=== ' + name + ' :: ' + c.label);
-    const evidenceBefore = Number(String(await client.readContract({ address: EV, functionName: 'get_last_id', args: [] })));
-    let submitTx = null, evidenceJudgmentTx = null, quoteStartTx = null, quoteTx = null;
-    let evidence = null, check = null, blocked = null;
-    try {
-      submitTx = await write(EV, 'submit_evidence', [c.article, c.source, c.quote]);
-    } catch (err) {
-      blocked = getExpectedInputBlock(err);
-      if (!blocked) throw err;
+    if (!c) throw new Error(`Unknown case ${name}`);
+    if (c.mode === 'expire') {
+      expiring.push({ name, row: await submitExpiringCase(name, c) });
     }
-    if (submitTx) {
-      await settled(submitTx);
-      const evidenceAfter = Number(String(await client.readContract({ address: EV, functionName: 'get_last_id', args: [] })));
-      for (let id = evidenceBefore + 1; id <= evidenceAfter; id++) {
-        const candidate = await readJson(EV, 'get_validation', [id]);
-        if (
-          candidate &&
-          String(candidate.article_url) === c.article &&
-          String(candidate.source_url) === c.source &&
-          String(candidate.flagged_quote) === c.quote
-        ) evidence = candidate;
-      }
-      if (!evidence) throw new Error('Evidence transaction finalized, but the submitted record could not be found.');
-
-      if (evidence.status === 'PENDING') {
-        evidenceJudgmentTx = await write(EV, 'judge_evidence', [evidence.id]);
-        await settled(evidenceJudgmentTx);
-        evidence = await readJson(EV, 'get_validation', [evidence.id]);
-      }
-      if (evidence.status === 'PENDING') {
-        throw new Error(`Evidence ${evidence.id} is still pending after the judgment transaction finalized.`);
-      }
-
-      if (evidence.status === 'ACCEPTED') {
-        quoteStartTx = await write(QM, 'start_check', [
-          evidence.id,
-          c.article,
-          c.source,
-          c.quote
-        ]);
-        await settled(quoteStartTx);
-        const checkId = Number(String(await client.readContract({
-          address: QM,
-          functionName: 'get_check_id_for_validation',
-          args: [evidence.id]
-        })));
-        if (!checkId) throw new Error(`Quote check for evidence ${evidence.id} was not created.`);
-        check = await readJson(QM, 'get_check', [checkId]);
-        if (check.status === 'PENDING') {
-          quoteTx = await write(QM, 'judge_check', [checkId]);
-          await settled(quoteTx);
-          check = await readJson(QM, 'get_check', [checkId]);
-        }
-        if (check.status === 'PENDING') {
-          throw new Error(`Quote check ${checkId} is still pending after the judgment transaction finalized.`);
-        }
-      }
-    }
-    const row = {
-      label: c.label,
-      quote: c.quote,
-      article: c.article,
-      source: c.source,
-      submitTx,
-      evidenceJudgmentTx,
-      quoteStartTx,
-      quoteTx,
-      evidenceId: evidence?.id ?? null,
-      evidenceStatus: blocked ? 'BLOCKED' : evidence?.status ?? null,
-      evidenceDetail: blocked || evidence?.detail || null,
-      redFlag: evidence?.red_flag || null,
-      cdx: evidence?.cdx || null,
-      checkId: check?.id ?? null,
-      quoteVerdict: check?.status ?? null,
-      excerpt: check?.excerpt ?? null,
-      rationale: check?.rationale ?? null,
-      expected: c.expect,
-      updatedAt: new Date().toISOString()
-    };
-    results[name] = row;
-    fs.writeFileSync(resultsFile, JSON.stringify(results, null, 2));
-    const frontendDemo = Object.entries(results).map(([key, result]) => ({
-      key,
-      label: result.label,
-      quote: result.quote,
-      article: result.article,
-      source: result.source,
-      expected: result.expected,
-      evidenceStatus: result.evidenceStatus,
-      quoteVerdict: result.quoteVerdict,
-      evidenceDetail: result.evidenceDetail,
-      redFlag: result.redFlag,
-      excerpt: result.excerpt,
-      rationale: result.rationale,
-      submitTx: result.submitTx,
-      evidenceJudgmentTx: result.evidenceJudgmentTx,
-      quoteStartTx: result.quoteStartTx,
-      quoteTx: result.quoteTx,
-      evidenceId: result.evidenceId,
-      checkId: result.checkId
-    }));
-    fs.writeFileSync(frontendDemoFile, JSON.stringify(frontendDemo, null, 2));
-    console.log(JSON.stringify(row, null, 2));
   }
+
+  for (const name of targets) {
+    const c = spec.cases[name];
+    if (c.mode === 'expire') continue;
+    if (c.replayOf) await runReplayCase(name, c);
+    else await runNormalCase(name, c);
+  }
+
+  for (const entry of expiring) {
+    await finalizeExpiringCase(entry.name, entry.row);
+  }
+
+  const transactions = Object.values(results).flatMap(r => (r.transactions || []).map(t => ({ case: r.label, ...t })));
+  const summary = {
+    cases: Object.keys(results).length,
+    transactions: transactions.length,
+    finalized: transactions.filter(t => t.status === 'FINALIZED').length,
+    errors: transactions.filter(t => t.status !== 'FINALIZED' || t.exec !== 'FINISHED_WITH_RETURN').length,
+    updatedAt: new Date().toISOString()
+  };
+  fs.writeFileSync(path.join(root, 'deploy', 'run_summary.json'), JSON.stringify(summary, null, 2));
+  console.log('\nSUMMARY', JSON.stringify(summary));
 })().catch(e => { console.error('FAILED', e?.message || e); process.exit(1); });

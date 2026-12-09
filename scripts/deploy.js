@@ -42,9 +42,9 @@ async function estimateDeployment(code) {
 async function waitForSuccessfulTransaction(hash, label) {
   await client.waitForTransactionReceipt({ hash, waitUntil: 'finalized', retries: 60, interval: 5000 });
   const transaction = await client.getTransaction({ hash });
-  if (transaction.txExecutionResultName !== 'FINISHED_WITH_RETURN') {
+  if (transaction.txExecutionResultName !== 'FINISHED_WITH_RETURN' || transaction.result_name === 'MAJORITY_DISAGREE') {
     throw new Error(
-      `${label} did not execute successfully (${transaction.txExecutionResultName || 'unknown'}); tx ${hash}.`
+      `${label} did not execute successfully (${transaction.result_name || transaction.txExecutionResultName || 'unknown'}); tx ${hash}.`
     );
   }
   return transaction;
@@ -82,14 +82,14 @@ async function write(address, functionName, args) {
   }
 
   const evidenceCode = fs.readFileSync(path.join(root, 'contracts', 'evidence_validation.py'), 'utf8');
-  const quoteCode = fs.readFileSync(path.join(root, 'contracts', 'quote_match.py'), 'utf8');
+  const checkCode = fs.readFileSync(path.join(root, 'contracts', 'claim_vs_code.py'), 'utf8');
   console.log(`Preflighting both contracts on ${chain.name} (${chain.id})...`);
-  const [evidenceFees, quoteFees] = await Promise.all([
+  const [evidenceFees, checkFees] = await Promise.all([
     estimateDeployment(evidenceCode),
-    estimateDeployment(quoteCode)
+    estimateDeployment(checkCode)
   ]);
   const balance = await client.getBalance({ address: account.address });
-  const estimatedDeploymentFees = BigInt(evidenceFees.feeValue) + BigInt(quoteFees.feeValue);
+  const estimatedDeploymentFees = BigInt(evidenceFees.feeValue) + BigInt(checkFees.feeValue);
   if (balance < estimatedDeploymentFees) {
     throw new Error(
       `Insufficient ${chain.name} GEN for deployment: ${formatUnits(balance, 18)} available, ` +
@@ -107,14 +107,14 @@ async function write(address, functionName, args) {
   }
 
   const evidence = await deploy('evidence_validation.py', evidenceCode, evidenceFees);
-  const quote = await deploy('quote_match.py', quoteCode, quoteFees);
+  const claimCheck = await deploy('claim_vs_code.py', checkCode, checkFees);
 
-  console.log('wiring QuoteMatch to EvidenceValidation...');
-  const validationWireTx = await write(quote.address, 'set_validation_contract', [evidence.address]);
-  await waitForSuccessfulTransaction(validationWireTx, 'QuoteMatch evidence-contract wiring');
+  console.log('wiring ClaimVsCode to EvidenceValidation...');
+  const validationWireTx = await write(claimCheck.address, 'set_validation_contract', [evidence.address]);
+  await waitForSuccessfulTransaction(validationWireTx, 'ClaimVsCode evidence-contract wiring');
 
   const wiredEvidence = await client.readContract({
-    address: quote.address,
+    address: claimCheck.address,
     functionName: 'get_validation_contract'
   });
   if (String(wiredEvidence).toLowerCase() !== evidence.address.toLowerCase()) {
@@ -127,7 +127,7 @@ async function write(address, functionName, args) {
     chainId: chain.id,
     explorerUrl: chain.blockExplorers?.default?.url || '',
     EvidenceValidation: { address: evidence.address, deployTx: evidence.deployTx },
-    QuoteMatch: { address: quote.address, deployTx: quote.deployTx, wireTx: validationWireTx }
+    ClaimVsCode: { address: claimCheck.address, deployTx: claimCheck.deployTx, wireTx: validationWireTx }
   };
   const output = JSON.stringify(out, null, 2);
   const deploymentConfig = path.join(root, 'deploy', 'contracts.json');

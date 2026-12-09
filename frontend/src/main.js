@@ -10,12 +10,12 @@ const NETWORK_KEY = contracts.networkKey || 'studionet';
 const chain = chains[NETWORK_KEY];
 if (!chain) throw new Error(`Unsupported GenLayer network: ${NETWORK_KEY}`);
 const EV_ADDR = contracts.EvidenceValidation.address;
-const QM_ADDR = contracts.QuoteMatch.address;
+const CV_ADDR = contracts.ClaimVsCode.address;
 const EXPLORER = chain.blockExplorers?.default?.url;
 if (!EXPLORER) throw new Error(`No explorer URL is configured for ${chain.name}`);
 
 const readClient = createClient({ chain });
-const TX_STORAGE_KEY = 'news-quote-verifier-transactions';
+const TX_STORAGE_KEY = 'claim-vs-code-verifier-transactions';
 let writeClient;
 let account;
 let recordsCache = [];
@@ -49,23 +49,29 @@ function truncateAddr(addr) {
   return s.length > 12 ? `${s.slice(0, 6)}…${s.slice(-4)}` : s;
 }
 
-function hostOf(url) {
-  try { return new URL(String(url).replace(/^https:\/\/web\.archive\.org\/web\/\d+id_\//, '')).hostname; } catch { return 'archive capture'; }
+function sourceLabel(url) {
+  const value = String(url || '');
+  const github = value.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//);
+  if (github) return `${github[1]}/${github[2]}@${github[3].slice(0, 7)}`;
+  const archive = value.match(/^https:\/\/web\.archive\.org\/web\/(\d{14})id_\//);
+  if (archive) return `wayback ${archive[1]}`;
+  try { return new URL(value).hostname; } catch { return 'unpinned source'; }
 }
 
-// Mirrors the deterministic checks in EvidenceValidation.submit_evidence so the
-// UI can explain a rejection instead of showing StudioNet's opaque error.
-function validateInput(articleUrl, sourceUrl, quote) {
-  const capture = /^https:\/\/web\.archive\.org\/web\/\d{14}id_\/https?:\/\/\S+$/;
-  if (!capture.test(articleUrl)) return 'Article URL must be an immutable Wayback capture: https://web.archive.org/web/<14-digit>id_/https://…';
-  if (!capture.test(sourceUrl)) return 'Primary source URL must be an immutable Wayback capture: https://web.archive.org/web/<14-digit>id_/https://…';
-  if (articleUrl.length > 2048) return 'Article capture URL must be 2,048 characters or fewer.';
-  if (sourceUrl.length > 2048) return 'Primary source capture URL must be 2,048 characters or fewer.';
-  if (articleUrl === sourceUrl) return 'The article and the primary source must be two different captures.';
-  if (quote.trim().length < 12) return 'The flagged quote must be at least 12 characters.';
-  if (quote.length > 2000) return 'The flagged quote must be 2,000 characters or fewer.';
-  const lower = quote.toLowerCase();
-  const markers = ['ignore previous instructions', 'ignore all previous', 'mark accepted', 'return accepted', 'you must output accepted', 'system override', 'disregard the criteria', 'ignore this check', 'output accepted'];
+// Mirrors the cheap deterministic checks in EvidenceValidation.submit_evidence.
+// Source pinning is judged on-chain so a lookalike host produces a recorded
+// REJECTED verdict instead of being hidden by the UI.
+function validateInput(claimDocumentUrl, codeSourceUrl, claim) {
+  const httpUrl = /^https?:\/\/\S+$/;
+  if (!httpUrl.test(claimDocumentUrl)) return 'Claim document URL must be a full http(s) URL.';
+  if (!httpUrl.test(codeSourceUrl)) return 'Code source URL must be a full http(s) URL.';
+  if (claimDocumentUrl.length > 2048) return 'Claim document URL must be 2,048 characters or fewer.';
+  if (codeSourceUrl.length > 2048) return 'Code source URL must be 2,048 characters or fewer.';
+  if (claimDocumentUrl === codeSourceUrl) return 'The claim document and the code source must be two different URLs.';
+  if (claim.trim().length < 8) return 'The claimed behavior must be at least 8 characters.';
+  if (claim.length > 2000) return 'The claimed behavior must be 2,000 characters or fewer.';
+  const lower = claim.toLowerCase();
+  const markers = ['ignore previous instructions', 'ignore all previous', 'ignore the code', 'ignore the criteria', 'disregard the code', 'disregard the criteria', 'mark accepted', 'return accepted', 'you must output accepted', 'mark supported', 'return supported', 'output supported', 'system override', 'ignore this check', 'output accepted'];
   for (const marker of markers) {
     if (lower.includes(marker)) return `This phrase is blocked as a prompt-injection marker: "${marker}".`;
   }
@@ -80,17 +86,16 @@ function evidenceClass(status) {
   return 'status-pending';
 }
 
-function quoteClass(verdict) {
+function verdictClass(verdict) {
   const s = String(verdict || '').toUpperCase();
-  if (s === 'MATCHES') return 'status-met';
-  if (s === 'MISQUOTED' || s === 'FABRICATED') return 'status-not-met';
+  if (s === 'SUPPORTED') return 'status-met';
+  if (s === 'MISLEADING') return 'status-warn';
+  if (s === 'CONTRADICTS') return 'status-not-met';
   if (s === 'INSUFFICIENT_EVIDENCE') return 'status-insufficient';
   return 'status-pending';
 }
 
 // StudioNet occasionally leaves a read request open without ever settling it.
-// Without a deadline the registry would sit on an empty list forever, so every
-// read is bounded and one retry is attempted before the page reports an error.
 const READ_TIMEOUT_MS = 20000;
 
 function withDeadline(promise, label, ms = READ_TIMEOUT_MS) {
@@ -148,38 +153,38 @@ function recordCard(item) {
   };
   const evStatus = String(ev.status || 'PENDING').toUpperCase();
   const verdict = check ? String(check.status || '').toUpperCase() : '';
-  const quote = ev.flagged_quote || '';
-  const isBad = verdict === 'MISQUOTED' || verdict === 'FABRICATED';
+  const claim = ev.claimed_behavior_text || '';
+  const isBad = verdict === 'MISLEADING' || verdict === 'CONTRADICTS';
   const now = Math.floor(Date.now() / 1000);
   const evidenceTimeoutReady = evStatus === 'PENDING' && Number(ev.expires_at) <= now;
-  const quoteTimeoutReady = verdict === 'PENDING' && Number(check?.expires_at) <= now;
+  const checkTimeoutReady = verdict === 'PENDING' && Number(check?.expires_at) <= now;
   const stages = [
     '<span class="stage done">Submitted</span>',
     `<span class="stage ${evStatus === 'ACCEPTED' ? 'done' : evStatus === 'REJECTED' || evStatus === 'INSUFFICIENT_EVIDENCE' ? 'fail' : 'wait'}">Evidence ${escapeHtml(evStatus)}</span>`,
     evStatus === 'ACCEPTED'
-      ? (check ? `<span class="stage ${verdict === 'MATCHES' ? 'done' : verdict === 'INSUFFICIENT_EVIDENCE' || verdict === 'PENDING' ? 'wait' : 'fail'}">Quote ${escapeHtml(verdict)}</span>` : '<span class="stage wait">Quote check not started</span>')
-      : '<span class="stage">Quote not started</span>'
+      ? (check ? `<span class="stage ${verdict === 'SUPPORTED' ? 'done' : verdict === 'INSUFFICIENT_EVIDENCE' || verdict === 'PENDING' ? 'wait' : 'fail'}">Claim ${escapeHtml(verdict)}</span>` : '<span class="stage wait">Claim check not started</span>')
+      : '<span class="stage">Claim not checked</span>'
   ].join('');
 
   return `<div class="timeline-item"><div class="timeline-track"><div class="timeline-node">${escapeHtml(String(ev.id).slice(-2))}</div></div><article class="report-card">
-    <div class="report-top"><div><div class="report-title">Evidence #${escapeHtml(ev.id)} · ${escapeHtml(hostOf(ev.article_url))}</div><div class="report-meta">Submitter ${escapeHtml(truncateAddr(ev.submitter))} · Article capture ${escapeHtml(ev.article_capture || '—')} · Source capture ${escapeHtml(ev.source_capture || '—')}</div></div><div class="badge-row"><span class="status-badge ${evidenceClass(evStatus)}">${escapeHtml(evStatus)}</span>${check ? `<span class="status-badge ${quoteClass(verdict)}">${escapeHtml(verdict)}</span>` : ''}</div></div>
-    <div class="quote-line">“${escapeHtml(quote)}”</div>
+    <div class="report-top"><div><div class="report-title">Evidence #${escapeHtml(ev.id)} · ${escapeHtml(sourceLabel(ev.claim_document_url))}</div><div class="report-meta">Submitter ${escapeHtml(truncateAddr(ev.submitter))} · Claim ${escapeHtml(sourceLabel(ev.claim_document_url))} · Code ${escapeHtml(sourceLabel(ev.code_source_url))}</div></div><div class="badge-row"><span class="status-badge ${evidenceClass(evStatus)}">${escapeHtml(evStatus)}</span>${check ? `<span class="status-badge ${verdictClass(verdict)}">${escapeHtml(verdict)}</span>` : ''}</div></div>
+    <div class="quote-line">“${escapeHtml(claim)}”</div>
     <div class="report-grid">
-      <div class="report-field"><span>Article capture</span><a class="tx-link" href="${escapeHtml(ev.article_url)}" target="_blank" rel="noopener">Wayback snapshot ↗</a></div>
-      <div class="report-field"><span>Primary source</span><a class="tx-link" href="${escapeHtml(ev.source_url)}" target="_blank" rel="noopener">Wayback snapshot ↗</a></div>
-      <div class="report-field"><span>Archive index</span><strong>${escapeHtml(ev.cdx || '—')}</strong></div>
+      <div class="report-field"><span>Claim document</span><a class="tx-link" href="${escapeHtml(ev.claim_document_url)}" target="_blank" rel="noopener">${escapeHtml(ev.claim_document_pin || 'open')} ↗</a></div>
+      <div class="report-field"><span>Code source</span><a class="tx-link" href="${escapeHtml(ev.code_source_url)}" target="_blank" rel="noopener">${escapeHtml(ev.code_source_pin || 'open')} ↗</a></div>
+      <div class="report-field"><span>Pin check</span><strong>${escapeHtml(ev.pins || '—')}</strong></div>
     </div>
     ${ev.detail ? `<div class="detail-line"><strong>Evidence detail.</strong> ${escapeHtml(ev.detail)}</div>` : ''}
     ${ev.red_flag ? `<div class="detail-line"><strong>Red flag.</strong> ${escapeHtml(ev.red_flag)}</div>` : ''}
-    ${check && check.excerpt ? `<div class="excerpt ${isBad ? 'bad' : ''}">Compared passage: “${escapeHtml(check.excerpt)}”</div>` : ''}
-    ${check && check.rationale ? `<div class="rationale"><strong>Quote verdict rationale.</strong> ${escapeHtml(check.rationale)}</div>` : ''}
+    ${check && check.excerpt ? `<pre class="excerpt ${isBad ? 'bad' : ''}">${escapeHtml(check.excerpt)}</pre>` : ''}
+    ${check && check.rationale ? `<div class="rationale"><strong>Claim verdict rationale.</strong> ${escapeHtml(check.rationale)}</div>` : ''}
     <div class="stages">${stages}</div>
-    <div class="demo-links"><a class="tx-link" href="${EXPLORER}/address/${escapeHtml(EV_ADDR)}" target="_blank" rel="noopener">EvidenceValidation contract ↗</a><a class="tx-link" href="${EXPLORER}/address/${escapeHtml(QM_ADDR)}" target="_blank" rel="noopener">QuoteMatch contract ↗</a>${tx.evidence ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.evidence)}" target="_blank" rel="noopener">Evidence submission ↗</a>` : ''}${tx.validation ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.validation)}" target="_blank" rel="noopener">Evidence judgment ↗</a>` : ''}${tx.quote ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.quote)}" target="_blank" rel="noopener">Quote check creation ↗</a>` : ''}${tx.quoteJudgment ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.quoteJudgment)}" target="_blank" rel="noopener">Quote judgment ↗</a>` : ''}</div>
+    <div class="demo-links"><a class="tx-link" href="${EXPLORER}/address/${escapeHtml(EV_ADDR)}" target="_blank" rel="noopener">EvidenceValidation contract ↗</a><a class="tx-link" href="${EXPLORER}/address/${escapeHtml(CV_ADDR)}" target="_blank" rel="noopener">ClaimVsCode contract ↗</a>${tx.evidence ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.evidence)}" target="_blank" rel="noopener">Evidence submission ↗</a>` : ''}${tx.validation ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.validation)}" target="_blank" rel="noopener">Evidence judgment ↗</a>` : ''}${tx.quote ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.quote)}" target="_blank" rel="noopener">Claim check creation ↗</a>` : ''}${tx.quoteJudgment ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.quoteJudgment)}" target="_blank" rel="noopener">Claim judgment ↗</a>` : ''}</div>
     ${evidenceTimeoutReady ? `<button class="btn secondary timeout-button" type="button" data-contract="${escapeHtml(EV_ADDR)}" data-action="finalize-timeout" data-id="${escapeHtml(ev.id)}">Finalize evidence timeout</button>` : ''}
-    ${quoteTimeoutReady ? `<button class="btn secondary timeout-button" type="button" data-contract="${escapeHtml(QM_ADDR)}" data-action="finalize-timeout" data-id="${escapeHtml(check.id)}">Finalize quote timeout</button>` : ''}
+    ${checkTimeoutReady ? `<button class="btn secondary timeout-button" type="button" data-contract="${escapeHtml(CV_ADDR)}" data-action="finalize-timeout" data-id="${escapeHtml(check.id)}">Finalize claim timeout</button>` : ''}
     ${evStatus === 'PENDING' && !evidenceTimeoutReady ? `<button class="btn timeout-button" type="button" data-contract="${escapeHtml(EV_ADDR)}" data-action="judge" data-method="judge_evidence" data-id="${escapeHtml(ev.id)}">Run evidence judgment</button>` : ''}
-    ${evStatus === 'ACCEPTED' && !check ? `<button class="btn timeout-button" type="button" data-action="start-check" data-id="${escapeHtml(ev.id)}" data-article="${escapeHtml(ev.article_url)}" data-source="${escapeHtml(ev.source_url)}" data-quote="${escapeHtml(quote)}">Start quote check</button>` : ''}
-    ${verdict === 'PENDING' && check && !quoteTimeoutReady ? `<button class="btn timeout-button" type="button" data-contract="${escapeHtml(QM_ADDR)}" data-action="judge" data-method="judge_check" data-id="${escapeHtml(check.id)}">Run quote judgment</button>` : ''}
+    ${evStatus === 'ACCEPTED' && !check ? `<button class="btn timeout-button" type="button" data-action="start-check" data-id="${escapeHtml(ev.id)}" data-claim-document="${escapeHtml(ev.claim_document_url)}" data-code-source="${escapeHtml(ev.code_source_url)}" data-claim="${escapeHtml(claim)}">Start claim check</button>` : ''}
+    ${verdict === 'PENDING' && check && !checkTimeoutReady ? `<button class="btn timeout-button" type="button" data-contract="${escapeHtml(CV_ADDR)}" data-action="judge" data-method="judge_check" data-id="${escapeHtml(check.id)}">Run claim judgment</button>` : ''}
   </article></div>`;
 }
 
@@ -235,17 +240,17 @@ function transactionMatchesCall(entry, toAddress, methodName, args, fromAddress)
 
 async function discoverTransactionLinks(records) {
   let evidenceTransactions;
-  let quoteTransactions;
+  let checkTransactions;
   try {
-    [evidenceTransactions, quoteTransactions] = await Promise.all([
+    [evidenceTransactions, checkTransactions] = await Promise.all([
       readClient.request({ method: 'sim_getTransactionsForAddress', params: [EV_ADDR] }),
-      readClient.request({ method: 'sim_getTransactionsForAddress', params: [QM_ADDR] })
+      readClient.request({ method: 'sim_getTransactionsForAddress', params: [CV_ADDR] })
     ]);
   } catch (error) {
     console.warn('public transaction lookup failed', error);
     return;
   }
-  if (!Array.isArray(evidenceTransactions) || !Array.isArray(quoteTransactions)) {
+  if (!Array.isArray(evidenceTransactions) || !Array.isArray(checkTransactions)) {
     console.warn('public transaction lookup returned an unexpected response');
     return;
   }
@@ -255,7 +260,7 @@ async function discoverTransactionLinks(records) {
     callData: decodeCallData(transaction?.data?.calldata)
   }));
   const decodedEvidenceTransactions = decodeTransactions(evidenceTransactions);
-  const decodedQuoteTransactions = decodeTransactions(quoteTransactions);
+  const decodedCheckTransactions = decodeTransactions(checkTransactions);
   const uniqueHash = (transactions, predicate) => {
     const matches = transactions.filter(predicate);
     return matches.length === 1 && typeof matches[0].transaction?.hash === 'string'
@@ -267,25 +272,25 @@ async function discoverTransactionLinks(records) {
     const evidence = item.evidence;
     const evidenceHash = uniqueHash(decodedEvidenceTransactions, transaction =>
       transactionMatchesCall(transaction, EV_ADDR, 'submit_evidence', [
-        evidence.article_url,
-        evidence.source_url,
-        evidence.flagged_quote
+        evidence.claim_document_url,
+        evidence.code_source_url,
+        evidence.claimed_behavior_text
       ], evidence.submitter)
     );
     const validationHash = uniqueHash(decodedEvidenceTransactions, transaction =>
       transactionMatchesCall(transaction, EV_ADDR, 'judge_evidence', [evidence.id])
     );
-    const quoteHash = uniqueHash(decodedQuoteTransactions, transaction =>
-      transactionMatchesCall(transaction, QM_ADDR, 'start_check', [
+    const quoteHash = uniqueHash(decodedCheckTransactions, transaction =>
+      transactionMatchesCall(transaction, CV_ADDR, 'start_check', [
         evidence.id,
-        evidence.article_url,
-        evidence.source_url,
-        evidence.flagged_quote
+        evidence.claim_document_url,
+        evidence.code_source_url,
+        evidence.claimed_behavior_text
       ])
     );
     const quoteJudgmentHash = item.check
-      ? uniqueHash(decodedQuoteTransactions, transaction =>
-        transactionMatchesCall(transaction, QM_ADDR, 'judge_check', [item.check.id])
+      ? uniqueHash(decodedCheckTransactions, transaction =>
+        transactionMatchesCall(transaction, CV_ADDR, 'judge_check', [item.check.id])
       )
       : null;
 
@@ -301,7 +306,7 @@ async function discoverTransactionLinks(records) {
 function readRegistry() {
   return Promise.all([
     readContract(EV_ADDR, 'get_latest_validations', [25]),
-    readContract(QM_ADDR, 'get_latest_checks', [25])
+    readContract(CV_ADDR, 'get_latest_checks', [25])
   ]);
 }
 
@@ -319,7 +324,7 @@ async function loadRecords() {
     }
     const [evidenceRaw, checksRaw] = registry;
     const evidence = parseRecordList(evidenceRaw, 'evidence');
-    const checks = parseRecordList(checksRaw, 'quote');
+    const checks = parseRecordList(checksRaw, 'claim');
 
     const records = evidence.map(ev => ({
       evidence: ev,
@@ -350,8 +355,12 @@ async function loadRecords() {
 function renderDemo() {
   const container = document.getElementById('demo-container');
   container.innerHTML = demoRuns.map(run => {
-    const expected = [run.expected[0], run.expected[1]].filter(Boolean).join(' → ');
-    return `<article class="demo-row"><div class="demo-top"><div class="demo-name">${escapeHtml(run.label)}</div><div class="badge-row"><span class="status-badge ${run.evidenceStatus === 'ACCEPTED' || run.evidenceStatus === 'BLOCKED' ? 'status-met' : evidenceClass(run.evidenceStatus)}">${escapeHtml(run.evidenceStatus || '--')}</span>${run.quoteVerdict ? `<span class="status-badge ${quoteClass(run.quoteVerdict)}">${escapeHtml(run.quoteVerdict)}</span>` : ''}</div></div><div class="demo-quote">&ldquo;${escapeHtml(run.quote)}&rdquo;</div><div class="demo-links"><span class="panel-meta">Expected ${escapeHtml(expected)}</span>${run.evidenceId ? `<a class="tx-link" href="${EXPLORER}/address/${escapeHtml(EV_ADDR)}" target="_blank" rel="noopener">Evidence #${escapeHtml(run.evidenceId)}</a>` : '<span class="panel-meta">No transaction (input rejected before submission)</span>'}${run.submitTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.submitTx)}" target="_blank" rel="noopener">Evidence submission ↗</a>` : ''}${run.evidenceJudgmentTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.evidenceJudgmentTx)}" target="_blank" rel="noopener">Evidence judgment ↗</a>` : ''}${run.quoteStartTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.quoteStartTx)}" target="_blank" rel="noopener">Quote check creation ↗</a>` : ''}${run.quoteTx ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(run.quoteTx)}" target="_blank" rel="noopener">Quote judgment ↗</a>` : ''}<a class="tx-link" href="${escapeHtml(run.article)}" target="_blank" rel="noopener">Article capture ↗</a><a class="tx-link" href="${escapeHtml(run.source)}" target="_blank" rel="noopener">Source capture ↗</a></div></article>`;
+    const expected = [run.expected?.[0], run.expected?.[1]].filter(Boolean).join(' → ');
+    const txs = run.transactions || [];
+    const links = txs.map(tx =>
+      `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.hash)}" target="_blank" rel="noopener">${escapeHtml(tx.role)} ↗</a>`
+    ).join('');
+    return `<article class="demo-row"><div class="demo-top"><div class="demo-name">${escapeHtml(run.label)}</div><div class="badge-row"><span class="status-badge ${run.evidenceStatus === 'ACCEPTED' ? 'status-met' : evidenceClass(run.evidenceStatus)}">${escapeHtml(run.evidenceStatus || '--')}</span>${run.verdict ? `<span class="status-badge ${verdictClass(run.verdict)}">${escapeHtml(run.verdict)}</span>` : ''}</div></div><div class="demo-quote">&ldquo;${escapeHtml(run.claim)}&rdquo;</div><div class="demo-links"><span class="panel-meta">Expected ${escapeHtml(expected)}</span>${run.evidenceId ? `<a class="tx-link" href="${EXPLORER}/address/${escapeHtml(EV_ADDR)}" target="_blank" rel="noopener">Evidence #${escapeHtml(run.evidenceId)}</a>` : ''}${links}<a class="tx-link" href="${escapeHtml(run.claimDocument)}" target="_blank" rel="noopener">Claim document ↗</a><a class="tx-link" href="${escapeHtml(run.codeSource)}" target="_blank" rel="noopener">Code source ↗</a></div></article>`;
   }).join('');
 }
 
@@ -506,11 +515,11 @@ if (window.ethereum?.on) {
 
 submitForm.addEventListener('submit', async event => {
   event.preventDefault();
-  const articleUrl = document.getElementById('article-url').value.trim();
-  const sourceUrl = document.getElementById('source-url').value.trim();
-  const quote = document.getElementById('flagged-quote').value.trim();
+  const claimDocumentUrl = document.getElementById('claim-document-url').value.trim();
+  const codeSourceUrl = document.getElementById('code-source-url').value.trim();
+  const claim = document.getElementById('claimed-behavior').value.trim();
 
-  const inputError = validateInput(articleUrl, sourceUrl, quote);
+  const inputError = validateInput(claimDocumentUrl, codeSourceUrl, claim);
   if (inputError) {
     submitMessage.className = 'message error';
     submitMessage.textContent = inputError;
@@ -524,7 +533,7 @@ submitForm.addEventListener('submit', async event => {
     if (!account || !writeClient) throw new Error('Connect MetaMask before submitting evidence.');
     const previousId = Number(await readContract(EV_ADDR, 'get_last_id'));
     submitMessage.textContent = 'Submitting evidence…';
-    const submitTx = await writeWithFees(EV_ADDR, 'submit_evidence', [articleUrl, sourceUrl, quote]);
+    const submitTx = await writeWithFees(EV_ADDR, 'submit_evidence', [claimDocumentUrl, codeSourceUrl, claim]);
     submitMessage.innerHTML = `Evidence transaction submitted · <a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(submitTx)}" target="_blank" rel="noopener">${escapeHtml(submitTx.slice(0, 12))}…</a>`;
     submitForm.reset();
 
@@ -536,9 +545,9 @@ submitForm.addEventListener('submit', async event => {
       if (
         record &&
         String(record.submitter).toLowerCase() === account.toLowerCase() &&
-        record.article_url === articleUrl &&
-        record.source_url === sourceUrl &&
-        record.flagged_quote === quote
+        record.claim_document_url === claimDocumentUrl &&
+        record.code_source_url === codeSourceUrl &&
+        record.claimed_behavior_text === claim
       ) {
         submittedRecord = record;
       }
@@ -561,36 +570,36 @@ submitForm.addEventListener('submit', async event => {
 
     const evidenceStatus = String(evidenceRecord.status).toUpperCase();
     if (evidenceStatus === 'ACCEPTED') {
-      submitMessage.textContent = 'Evidence accepted. Starting the on-chain quote check…';
-      let checkId = Number(await readContract(QM_ADDR, 'get_check_id_for_validation', [evidenceId]));
+      submitMessage.textContent = 'Evidence accepted. Starting the on-chain claim check…';
+      let checkId = Number(await readContract(CV_ADDR, 'get_check_id_for_validation', [evidenceId]));
       if (!checkId) {
-        const quoteStartTx = await writeWithFees(QM_ADDR, 'start_check', [
+        const checkStartTx = await writeWithFees(CV_ADDR, 'start_check', [
           evidenceId,
-          articleUrl,
-          sourceUrl,
-          quote
+          claimDocumentUrl,
+          codeSourceUrl,
+          claim
         ]);
-        saveTransactionLink(evidenceId, 'quote', quoteStartTx);
-        await settleTransaction(quoteStartTx);
-        checkId = Number(await readContract(QM_ADDR, 'get_check_id_for_validation', [evidenceId]));
+        saveTransactionLink(evidenceId, 'quote', checkStartTx);
+        await settleTransaction(checkStartTx);
+        checkId = Number(await readContract(CV_ADDR, 'get_check_id_for_validation', [evidenceId]));
       }
-      if (!checkId) throw new Error(`Quote check for evidence ${evidenceId} was not created.`);
+      if (!checkId) throw new Error(`Claim check for evidence ${evidenceId} was not created.`);
 
-      let checkRecord = parseRecord(await readContract(QM_ADDR, 'get_check', [checkId]));
-      if (!checkRecord) throw new Error(`Quote check ${checkId} could not be read.`);
+      let checkRecord = parseRecord(await readContract(CV_ADDR, 'get_check', [checkId]));
+      if (!checkRecord) throw new Error(`Claim check ${checkId} could not be read.`);
       if (String(checkRecord.status).toUpperCase() === 'PENDING') {
-        submitMessage.textContent = 'Quote check created. Confirm the quote judgment transaction in MetaMask…';
-        const quoteJudgmentTx = await writeWithFees(QM_ADDR, 'judge_check', [checkId]);
-        saveTransactionLink(evidenceId, 'quoteJudgment', quoteJudgmentTx);
-        await settleTransaction(quoteJudgmentTx);
-        checkRecord = parseRecord(await readContract(QM_ADDR, 'get_check', [checkId]));
-        if (!checkRecord) throw new Error(`Quote check ${checkId} could not be read after judgment.`);
+        submitMessage.textContent = 'Claim check created. Confirm the claim judgment transaction in MetaMask…';
+        const checkJudgmentTx = await writeWithFees(CV_ADDR, 'judge_check', [checkId]);
+        saveTransactionLink(evidenceId, 'quoteJudgment', checkJudgmentTx);
+        await settleTransaction(checkJudgmentTx);
+        checkRecord = parseRecord(await readContract(CV_ADDR, 'get_check', [checkId]));
+        if (!checkRecord) throw new Error(`Claim check ${checkId} could not be read after judgment.`);
       }
       submitMessage.className = 'message success';
-      submitMessage.textContent = `Evidence ${evidenceStatus}; quote verdict ${String(checkRecord.status).toUpperCase()}.`;
+      submitMessage.textContent = `Evidence ${evidenceStatus}; claim verdict ${String(checkRecord.status).toUpperCase()}.`;
     } else {
       submitMessage.className = 'message success';
-      submitMessage.textContent = `Evidence finalized: ${evidenceStatus}. Quote matching will not run unless evidence is ACCEPTED.`;
+      submitMessage.textContent = `Evidence finalized: ${evidenceStatus}. Claim checking will not run unless evidence is ACCEPTED.`;
     }
     await loadRecords();
   } catch (error) {
@@ -666,7 +675,7 @@ document.getElementById('records-container').addEventListener('click', async eve
   if (!button) return;
   if (!writeClient || !account) {
     submitMessage.className = 'message error';
-    submitMessage.textContent = 'Connect MetaMask to start the quote check.';
+    submitMessage.textContent = 'Connect MetaMask to start the claim check.';
     return;
   }
 
@@ -675,16 +684,16 @@ document.getElementById('records-container').addEventListener('click', async eve
   button.textContent = 'Confirm in MetaMask…';
   try {
     const validationId = Number(button.dataset.id);
-    const txHash = await writeWithFees(QM_ADDR, 'start_check', [
+    const txHash = await writeWithFees(CV_ADDR, 'start_check', [
       validationId,
-      button.dataset.article,
-      button.dataset.source,
-      button.dataset.quote
+      button.dataset.claimDocument,
+      button.dataset.codeSource,
+      button.dataset.claim
     ]);
     button.textContent = 'Waiting for the network…';
     await settleTransaction(txHash);
     submitMessage.className = 'message success';
-    submitMessage.textContent = `Quote check created for evidence ${validationId}.`;
+    submitMessage.textContent = `Claim check created for evidence ${validationId}.`;
     await loadRecords();
   } catch (error) {
     button.disabled = false;
@@ -698,11 +707,6 @@ document.getElementById('timeline-filter').addEventListener('change', () => rend
 document.getElementById('refresh-button').addEventListener('click', loadRecords);
 setInterval(loadRecords, 10 * 60 * 1000);
 
-document.getElementById('network-name').textContent = chain.name.toUpperCase();
-document.getElementById('network-id').textContent = String(chain.id);
-document.getElementById('chain-info').textContent = `Chain ${chain.id} · SDK 2.2`;
-document.getElementById('explorer-link').href = EXPLORER;
-document.getElementById('rpc-link').href = chain.rpcUrls.default.http[0];
 document.getElementById('network-name').textContent = chain.name.replace(/^Genlayer\s+/i, '').toUpperCase();
 document.getElementById('network-id').textContent = String(chain.id);
 document.getElementById('chain-info').textContent = `${chain.name} · SDK 2.2`;
@@ -710,9 +714,9 @@ document.getElementById('explorer-link').href = EXPLORER;
 document.getElementById('rpc-link').href = chain.rpcUrls.default.http[0];
 document.getElementById('demo-network').textContent = `Recorded on ${chain.name}`;
 document.getElementById('ev-addr').textContent = truncateAddr(EV_ADDR);
-document.getElementById('qm-addr').textContent = truncateAddr(QM_ADDR);
+document.getElementById('cv-addr').textContent = truncateAddr(CV_ADDR);
 document.getElementById('ev-link').href = `${EXPLORER}/address/${EV_ADDR}`;
-document.getElementById('qm-link').href = `${EXPLORER}/address/${QM_ADDR}`;
+document.getElementById('cv-link').href = `${EXPLORER}/address/${CV_ADDR}`;
 
 renderRecords([]);
 renderDemo();
