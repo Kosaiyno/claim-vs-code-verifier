@@ -1,0 +1,21 @@
+{
+  "name": "news-quote-verifier",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "News Quote Accuracy Verifier — two GenLayer Intelligent Contracts",
+  "scripts": {
+    "dev": "vite frontend --host 127.0.0.1",
+    "build": "vite build frontend",
+    "preflight": "node scripts/deploy.js --preflight",
+    "deploy": "node scripts/deploy.js",
+    "demo": "node scripts/run_demo.js"
+  },
+  "dependencies": {
+    "genlayer-js": "2.2.0",
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
+  }
+}

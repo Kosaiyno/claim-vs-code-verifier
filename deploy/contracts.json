@@ -1,0 +1,15 @@
+{
+  "network": "Genlayer Studio Network",
+  "networkKey": "studionet",
+  "chainId": 61999,
+  "explorerUrl": "https://genlayer-explorer.vercel.app",
+  "EvidenceValidation": {
+    "address": "0x2d0E7688BacFbB35bF4fe0cedB1F9cC11CFC9BB8",
+    "deployTx": "0xdcc1f43d0871b19370388bbb55da6f1b516e61e4b705405482e045ff90298075"
+  },
+  "QuoteMatch": {
+    "address": "0xAe433dca881F596f4210E506328082A53270aF1f",
+    "deployTx": "0x7a88951b32b93ed060d645e54fedd25b459acb5591646a5504d2cc36abc6b369",
+    "wireTx": "0x0525dd5b2060b226000902ffacae88e90af13ce46f2bf9873736fe9981d0ccc1"
+  }
+}
