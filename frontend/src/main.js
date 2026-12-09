@@ -177,6 +177,8 @@ function recordCard(item) {
     <div class="demo-links"><a class="tx-link" href="${EXPLORER}/address/${escapeHtml(EV_ADDR)}" target="_blank" rel="noopener">EvidenceValidation contract ↗</a><a class="tx-link" href="${EXPLORER}/address/${escapeHtml(QM_ADDR)}" target="_blank" rel="noopener">QuoteMatch contract ↗</a>${tx.evidence ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.evidence)}" target="_blank" rel="noopener">Evidence submission ↗</a>` : ''}${tx.validation ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.validation)}" target="_blank" rel="noopener">Evidence judgment ↗</a>` : ''}${tx.quote ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.quote)}" target="_blank" rel="noopener">Quote check creation ↗</a>` : ''}${tx.quoteJudgment ? `<a class="tx-link" href="${EXPLORER}/tx/${escapeHtml(tx.quoteJudgment)}" target="_blank" rel="noopener">Quote judgment ↗</a>` : ''}</div>
     ${evidenceTimeoutReady ? `<button class="btn secondary timeout-button" type="button" data-contract="${escapeHtml(EV_ADDR)}" data-action="finalize-timeout" data-id="${escapeHtml(ev.id)}">Finalize evidence timeout</button>` : ''}
     ${quoteTimeoutReady ? `<button class="btn secondary timeout-button" type="button" data-contract="${escapeHtml(QM_ADDR)}" data-action="finalize-timeout" data-id="${escapeHtml(check.id)}">Finalize quote timeout</button>` : ''}
+    ${evStatus === 'PENDING' && !evidenceTimeoutReady ? `<button class="btn timeout-button" type="button" data-contract="${escapeHtml(EV_ADDR)}" data-action="judge" data-method="judge_evidence" data-id="${escapeHtml(ev.id)}">Run evidence judgment</button>` : ''}
+    ${verdict === 'PENDING' && check && !quoteTimeoutReady ? `<button class="btn timeout-button" type="button" data-contract="${escapeHtml(QM_ADDR)}" data-action="judge" data-method="judge_check" data-id="${escapeHtml(check.id)}">Run quote judgment</button>` : ''}
   </article></div>`;
 }
 
@@ -409,13 +411,21 @@ async function writeWithFees(address, functionName, args) {
 }
 
 async function settleTransaction(hash) {
-  await writeClient.waitForTransactionReceipt({
-    hash,
-    waitUntil: 'finalized',
-    retries: 90,
-    interval: 4000
-  });
-  const transaction = await writeClient.getTransaction({ hash });
+  let transaction = null;
+  try {
+    await writeClient.waitForTransactionReceipt({
+      hash,
+      waitUntil: 'decided',
+      retries: 75,
+      interval: 4000
+    });
+  } catch (error) {
+    // StudioNet sometimes keeps the receipt poller open even after the
+    // transaction is finalized, so fall back to the transaction itself.
+    transaction = await writeClient.getTransaction({ hash }).catch(() => null);
+    if (!transaction || transaction.txExecutionResultName !== 'FINISHED_WITH_RETURN') throw error;
+  }
+  transaction = transaction || await writeClient.getTransaction({ hash });
   if (transaction.txExecutionResultName !== 'FINISHED_WITH_RETURN') {
     throw new Error(`Transaction ${hash} did not execute successfully (${transaction.txExecutionResultName || 'unknown'}).`);
   }
@@ -620,8 +630,37 @@ document.getElementById('records-container').addEventListener('click', async eve
   }
 });
 
-document.getElementById('timeline-filter').addEventListener('change', () => renderRecords(recordsCache));
-document.getElementById('refresh-button').addEventListener('click', loadRecords);
+document.getElementById('records-container').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-action="judge"]');
+  if (!button) return;
+  if (!writeClient || !account) {
+    submitMessage.className = 'message error';
+    submitMessage.textContent = 'Connect MetaMask to run a pending judgment.';
+    return;
+  }
+
+  button.disabled = true;
+  const original = button.textContent;
+  button.textContent = 'Confirm in MetaMask…';
+  try {
+    const address = button.dataset.contract;
+    const method = button.dataset.method;
+    const id = Number(button.dataset.id);
+    const txHash = await writeWithFees(address, method, [id]);
+    button.textContent = 'Waiting for the network…';
+    await settleTransaction(txHash);
+    submitMessage.className = 'message success';
+    submitMessage.textContent = `Judgment transaction confirmed: ${txHash.slice(0, 12)}…`;
+    await loadRecords();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = original;
+    submitMessage.className = 'message error';
+    submitMessage.textContent = error?.message || String(error);
+  }
+});
+
+document.getElementById('timeline-filter').addEventListener('change', () => renderRecords(recordsCache));document.getElementById('refresh-button').addEventListener('click', loadRecords);
 setInterval(loadRecords, 10 * 60 * 1000);
 
 document.getElementById('network-name').textContent = chain.name.toUpperCase();
