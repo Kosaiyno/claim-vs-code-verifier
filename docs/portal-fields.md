@@ -32,7 +32,7 @@ Quote errors are hard to prove after the fact: pages change, articles are edited
 2. Deterministic checks reject anything that is not a pinned Wayback `id_` capture, anything self-hosted by the submitter, vague quotes, and prompt-injection markers.
 3. Python queries the archive CDX index for both timestamps and reduces the result to a small token (`CAPTURE_FOUND`, `TIMESTAMP_MISMATCH`, `NOT_INDEXED`, `UNREACHABLE`); the model never reads raw index JSON.
 4. Each validator fetches both captures, screens the text for injection, and judges one narrow question: is this a plausible independent article plus a genuine primary-source document for this quote?
-5. If ACCEPTED, the contract emits to `QuoteMatch`, which re-reads the validation record and requires the message to come from the validation contract.
+5. Only ACCEPTED evidence can start a quote check: `QuoteMatch.start_check` re-reads the validation record on-chain and refuses unless the stored status is `ACCEPTED` and the URLs and quote match that record.
 6. `QuoteMatch` fetches the accepted captures again and returns `MATCHES`, `MISQUOTED`, `FABRICATED`, or `INSUFFICIENT_EVIDENCE` plus the compared passage, which validators re-verify.
 7. Each stage starts `PENDING` on-chain; a permissionless `finalize_timeout` records `INSUFFICIENT_EVIDENCE` if a judgment never lands.
 
@@ -45,7 +45,7 @@ Quote errors are hard to prove after the fact: pages change, articles are edited
 
 - `EvidenceValidation` deploy tx: `0xdcc1f43d0871b19370388bbb55da6f1b516e61e4b705405482e045ff90298075`
 - `QuoteMatch` deploy tx: `0x7a88951b32b93ed060d645e54fedd25b459acb5591646a5504d2cc36abc6b369`
-- Wiring tx (emits ACCEPTED evidence to `QuoteMatch`): `0x0525dd5b2060b226000902ffacae88e90af13ce46f2bf9873736fe9981d0ccc1`
+- Wiring tx (owner calls `set_validation_contract` on `QuoteMatch`): `0x0525dd5b2060b226000902ffacae88e90af13ce46f2bf9873736fe9981d0ccc1`
 
 Explorer: `https://genlayer-explorer.vercel.app`
 
@@ -73,7 +73,7 @@ Full record: `deploy/demo_results.json`.
 
 1. Open the frontend and pick the built-in demo row you want to reproduce.
 2. For a manual run, paste a BBC-style archived article URL, a White House transcript archived URL, and the quoted sentence.
-3. Submit with MetaMask; the page shows the evidence id, the validation verdict, and (for ACCEPTED evidence) the forwarded quote check.
+3. Submit with MetaMask; the page shows the evidence id, the validation verdict, and (for ACCEPTED evidence) the quote check that can then be started.
 4. Watch each stage move from `PENDING` to its verdict, then open the transaction links to confirm the same values on the explorer.
 
 ## Expected outcome
