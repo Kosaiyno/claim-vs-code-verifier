@@ -4,8 +4,9 @@
   "networkKey": "studionet",
   "chainId": 61999,
   "explorerUrl": "https://genlayer-explorer.vercel.app",
-  "generatedAt": "2026-12-09T13:42:52.053Z",
+  "generatedAt": "2026-12-09T14:33:47.780Z",
   "deploymentCommit": "0ac51578abd6f01c9690e0323eff1eb88bb187d2",
+  "proofCommit": "f99607cd6063a2cbe8ab86a67fa8d6c387dc3256",
   "contracts": [
     {
       "name": "EvidenceValidation",
@@ -17,6 +18,7 @@
       "localSha256": "54c44d12ac94c4e7405d22dcd494d5fcfdb2d17aebb3f8b61ed3d0bf34c874ca",
       "byteParity": true,
       "genvmRunner": "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
+      "sourceLastCommit": "0ac51578abd6f01c9690e0323eff1eb88bb187d2",
       "deployTx": "0xc62192ba345077dd8ff2323c0a631e29bd2f92a0b5fd6ba3b22785c3458f43da"
     },
     {
@@ -29,9 +31,17 @@
       "localSha256": "9b9e8fe9a2f4dfe7181e8d64bf5d83aeeea00293910ee735bb36592ed2e37511",
       "byteParity": true,
       "genvmRunner": "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
+      "sourceLastCommit": "c785891355b07213bb083081565b80abd47b369c",
       "deployTx": "0x03dc5438805bb7253a7b705ba8f355f105dc839047c0c64cd918f49b8394fd58"
     }
   ],
+  "runtime": {
+    "runner": "py-genlayer",
+    "hash": "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
+    "version": "GenVM Python SDK v0.2.1 series: this runner hash was introduced in v0.2.1 and the changelog records no runner change in v0.2.4 or v0.2.5",
+    "versionSource": "https://sdk.genlayer.com/v0.6.0-rc14/executors/v0.2/changelog.html",
+    "note": "The runner is content-addressed, so the hash is the exact identity. The changelog maps that hash to the SDK release that introduced it. pip package \"genlayer-py\" is the chain client library, not the contract runtime, and is not a dependency of this repo."
+  },
   "wiring": {
     "contract": "ClaimVsCode",
     "method": "set_validation_contract",
@@ -40,7 +50,7 @@
   },
   "sdks": {
     "genlayerJs": "2.2.0",
-    "genlayerPy": "not installed locally; contract runtime is pinned by the py-genlayer Depends hash in each source header"
+    "genlayerPy": "not a dependency of this repo; the contract runtime is the py-genlayer runner pinned above"
   },
   "fixtures": {
     "repository": "https://github.com/Kosaiyno/claim-code-fixtures",
