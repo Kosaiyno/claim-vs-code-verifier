@@ -1,0 +1,49 @@
+{
+  "project": "Claim vs Code Verifier",
+  "network": "Genlayer Studio Network",
+  "networkKey": "studionet",
+  "chainId": 61999,
+  "explorerUrl": "https://genlayer-explorer.vercel.app",
+  "generatedAt": "2026-12-09T13:42:52.053Z",
+  "deploymentCommit": "0ac51578abd6f01c9690e0323eff1eb88bb187d2",
+  "contracts": [
+    {
+      "name": "EvidenceValidation",
+      "address": "0x41d9c111f25969CC3f950C5d5f66a268eDB1C972",
+      "sourceFile": "contracts/evidence_validation.py",
+      "deployedByteSize": 23856,
+      "localByteSize": 23856,
+      "deployedSha256": "54c44d12ac94c4e7405d22dcd494d5fcfdb2d17aebb3f8b61ed3d0bf34c874ca",
+      "localSha256": "54c44d12ac94c4e7405d22dcd494d5fcfdb2d17aebb3f8b61ed3d0bf34c874ca",
+      "byteParity": true,
+      "genvmRunner": "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
+      "deployTx": "0xc62192ba345077dd8ff2323c0a631e29bd2f92a0b5fd6ba3b22785c3458f43da"
+    },
+    {
+      "name": "ClaimVsCode",
+      "address": "0xe8E7CE4fb27D2087eF67611a662b8F92f17bCF5a",
+      "sourceFile": "contracts/claim_vs_code.py",
+      "deployedByteSize": 20383,
+      "localByteSize": 20383,
+      "deployedSha256": "9b9e8fe9a2f4dfe7181e8d64bf5d83aeeea00293910ee735bb36592ed2e37511",
+      "localSha256": "9b9e8fe9a2f4dfe7181e8d64bf5d83aeeea00293910ee735bb36592ed2e37511",
+      "byteParity": true,
+      "genvmRunner": "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
+      "deployTx": "0x03dc5438805bb7253a7b705ba8f355f105dc839047c0c64cd918f49b8394fd58"
+    }
+  ],
+  "wiring": {
+    "contract": "ClaimVsCode",
+    "method": "set_validation_contract",
+    "evidenceAddress": "0x41d9c111f25969CC3f950C5d5f66a268eDB1C972",
+    "tx": "0x522cc1cf7caa781dd74d13349a3d970be8c7649da68e48fe26398c4fc24e5482"
+  },
+  "sdks": {
+    "genlayerJs": "2.2.0",
+    "genlayerPy": "not installed locally; contract runtime is pinned by the py-genlayer Depends hash in each source header"
+  },
+  "fixtures": {
+    "repository": "https://github.com/Kosaiyno/claim-code-fixtures",
+    "commit": "dc6f727bb011d4db5271c47100c2de25462e0345"
+  }
+}
