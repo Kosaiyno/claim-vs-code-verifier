@@ -677,6 +677,22 @@ class EvidenceValidation(gl.Contract):
                     if indent <= base_indent:
                         break
                 end += 1
+            if end == index + 1:
+                # Text-mode rendering can strip leading whitespace, which
+                # makes every line look top-level. Fall back to scanning for
+                # the next declaration so the body is still included.
+                end = index + 1
+                limit = min(len(lines), index + 80)
+                while end < limit:
+                    stripped = lines[end].strip()
+                    if stripped and (
+                        stripped.startswith("def ")
+                        or stripped.startswith("async def ")
+                        or stripped.startswith("class ")
+                        or stripped.startswith("@")
+                    ):
+                        break
+                    end += 1
             start = index
             while start > 0 and lines[start - 1].strip().startswith("@"):
                 start -= 1

@@ -353,37 +353,37 @@
     ],
     "evidenceStatus": "ACCEPTED",
     "verdict": "INSUFFICIENT_EVIDENCE",
-    "evidenceDetail": "The pinned quickstart.rst documents Response.raise_for_status() in its Response Status Codes section, and the pinned models.py is real Python source defining class Response and def raise_for_status.",
+    "evidenceDetail": "Both sources are marked pinned and contain readable documentation and Python source code, and the Quickstart explicitly discusses using Response.raise_for_status() to check request success.",
     "redFlag": "",
     "excerpt": "",
-    "rationale": "Independent re-check did not confirm that the cited code justifies SUPPORTED: The document paraphrases the claim by advising use of r.raise_for_status() to check request success, but the cited code only shows the method signature and does not itself justify the proposed outcome.",
-    "evidenceId": 9,
-    "checkId": 5,
+    "rationale": "The supplied code includes only the declaration of Response.raise_for_status(), not its implementing body. Although fetching reportedly succeeded, the implementation cannot be read from the provided source excerpt, so the claimed behavior cannot be verified.",
+    "evidenceId": 1,
+    "checkId": 1,
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0x7a37f3d6c35992a512fadc58d39b386cdb4d22eec79d5b9195bb08933bfb3c82",
+        "hash": "0x09c8c10c301fdb3d84a29db54be6a3348f550b8b9c9b2ddc624b7f22f906a6d8",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0x7ea577c905d395f79311d4ff7400fb4ad81b899c2319dbb0fa1bfaf26ec1d6d8",
+        "hash": "0x1dfaf73f4a87132cf9740814797bab3cdec8cfc346d30cc37d7190da2bf96c6f",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "start_check",
-        "hash": "0x1609ba78e072b37087e06bf05a14752e6b28ac02320b686701227e8a596788de",
+        "hash": "0x355abbd8da4020744e1a0585e4e89d07be38b5ef6ee97a50d95b865401a99a58",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_check",
-        "hash": "0x23d45dfd73e0c5f8b69cae09aabd5691865a915a896181a2a55c00c332f69bc8",
+        "hash": "0x77c7d0e83ef592f0de3b2fb2d3390f9304cbfa24a0050a38b6c9300931ef2380",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"

@@ -363,6 +363,25 @@ class ContractHelperTests(unittest.TestCase):
             self.assertLessEqual(len(excerpt), 24000)
             self.assertIn("raise_for_status", note)
 
+    def test_unindented_python_definition_keeps_its_body(self):
+        filler = "".join("# filler line " + str(index) + "\n" for index in range(1600))
+        # Text-mode rendering strips indentation, so every line looks top-level.
+        code = (
+            filler
+            + "class Response:\n"
+            + "def raise_for_status(self):\n"
+            + "if self.status_code >= 400:\n"
+            + "raise HTTPError(self.text)\n"
+            + "\n"
+            + "def next_function():\n"
+            + "return None\n"
+        )
+        claim = "Response.raise_for_status() raises HTTPError for an unsuccessful request."
+        for contract in (EvidenceValidation, ClaimVsCode):
+            excerpt, _note = contract._select_code_excerpt(None, code, claim, 30000)
+            self.assertIn("def raise_for_status", excerpt)
+            self.assertIn("raise HTTPError(self.text)", excerpt)
+
     def test_absence_claim_does_not_fail_when_the_symbol_is_absent(self):
         filler = "".join(f"// filler line {index}\n" for index in range(2200))
         code = filler + "contract Token {\n    function transfer(address to) external {\n        balances[to] += 1;\n    }\n}\n"
