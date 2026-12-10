@@ -8,10 +8,10 @@ plus the exact lines of code that justify it.
 
 Two Intelligent Contracts · 11 adversarial cases · 31/31 finalized transactions · byte parity confirmed
 
-**Live demo:** <https://news-quote-verifier.vercel.app> — the Vercel project keeps its
-original slug. The frontend reads its addresses from `frontend/src/contracts.json`,
-which the deploy script rewrites; the current deployment is `0x63E4B953…` /
-`0x0112F3AA…`.
+**UI:** a static Vite app in `frontend/` — run it with `npm run dev` (see
+[Run the frontend locally](#run-the-frontend-locally)). It reads its addresses from
+`frontend/src/contracts.json`, which the deploy script rewrites; the current
+deployment is `0x63E4B953…` / `0x0112F3AA…`.
 
 **Contents**
 
