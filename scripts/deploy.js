@@ -13,6 +13,15 @@ if (!chain) {
   throw new Error(`Unsupported GenLayer network "${networkKey}". Choose a network exported by genlayer-js.`);
 }
 
+// genlayer-js 2.2.0 still carries a stale blockExplorers entry, so the
+// explorer URL is mapped explicitly from the network alias instead.
+const EXPLORER_URLS = {
+  studionet: 'https://explorer-studio.genlayer.com',
+  studioDevnet: 'https://explorer-studio-dev.genlayer.com',
+  localnet: 'http://localhost:8080',
+};
+const explorerUrl = EXPLORER_URLS[networkKey] || chain.blockExplorers?.default?.url || '';
+
 function readPrivateKey() {
   let privateKey = process.env.DEPLOYER_PRIVATE_KEY;
   const envPath = path.join(root, '.env');
@@ -125,7 +134,7 @@ async function write(address, functionName, args) {
     network: chain.name,
     networkKey,
     chainId: chain.id,
-    explorerUrl: chain.blockExplorers?.default?.url || '',
+    explorerUrl,
     EvidenceValidation: { address: evidence.address, deployTx: evidence.deployTx },
     ClaimVsCode: { address: claimCheck.address, deployTx: claimCheck.deployTx, wireTx: validationWireTx }
   };

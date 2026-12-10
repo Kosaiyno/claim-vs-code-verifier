@@ -3,7 +3,7 @@
   "network": "Genlayer Studio Network",
   "networkKey": "studionet",
   "chainId": 61999,
-  "explorerUrl": "https://genlayer-explorer.vercel.app",
+  "explorerUrl": "https://explorer-studio.genlayer.com",
   "generatedAt": "2026-12-10T11:49:52.324Z",
   "deploymentCommit": "16e2a472cc12fd1f96df537083bfd2b4deb3a1d7",
   "proofCommit": "16e2a472cc12fd1f96df537083bfd2b4deb3a1d7",

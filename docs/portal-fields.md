@@ -103,7 +103,10 @@ Wiring tx (`ClaimVsCode.set_validation_contract` →
 `0x63E4B9539BE6026763Cc4320588779c7105d2E3a`):
 `0xee9b2257c342000019095cc10e4638e0fd81d5f011e2ef675b42983ff27dbdfd`
 
-Explorer: <https://genlayer-explorer.vercel.app>
+Explorer: <https://explorer-studio.genlayer.com>
+
+- `EvidenceValidation`: <https://explorer-studio.genlayer.com/address/0x63E4B9539BE6026763Cc4320588779c7105d2E3a>
+- `ClaimVsCode`: <https://explorer-studio.genlayer.com/address/0x0112F3AA5b8bCbB4757E8baA49be9302b60260f3>
 
 ## Proof and version pins
 

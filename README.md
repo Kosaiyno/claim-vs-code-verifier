@@ -352,7 +352,11 @@ excerpt, not just a "looks fine".
 ## Deployment and proof
 
 GenLayer StudioNet, chain ID `61999`.
-Explorer: <https://genlayer-explorer.vercel.app>
+Explorer: <https://explorer-studio.genlayer.com>
+
+Contract pages:
+[`EvidenceValidation`](https://explorer-studio.genlayer.com/address/0x63E4B9539BE6026763Cc4320588779c7105d2E3a) ·
+[`ClaimVsCode`](https://explorer-studio.genlayer.com/address/0x0112F3AA5b8bCbB4757E8baA49be9302b60260f3)
 
 | Contract | Address | Deploy tx |
 |---|---|---|
