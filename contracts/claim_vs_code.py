@@ -944,6 +944,78 @@ class ClaimVsCode(gl.Contract):
                 out.append(ch)
         return "".join(out)
 
+    JSON_KEYS = (
+        "outcome",
+        "excerpt",
+        "rationale",
+        "claim_in_document",
+        "verdict_consistent",
+        "reason",
+    )
+
+    def _salvaged_field(self, text: str, key: str):
+        """Read one JSON string field without requiring the whole object to parse.
+
+        Used only when json.loads fails. A leader that copies code containing
+        unescaped double quotes still yields a usable field: a closing quote is
+        only recognised when the remainder starts a known key or ends the
+        object.
+        """
+        marker = '"' + key + '"'
+        pos = text.find(marker)
+        if pos == -1:
+            return None
+        colon = text.find(":", pos + len(marker))
+        if colon == -1:
+            return None
+        index = colon + 1
+        while index < len(text) and text[index] in " \t\r\n":
+            index += 1
+        if index >= len(text):
+            return None
+        if text[index] != '"':
+            end = index
+            while end < len(text) and text[end] not in ",}\n":
+                end += 1
+            return text[index:end].strip()
+        index += 1
+        out = []
+        while index < len(text):
+            ch = text[index]
+            if ch == "\\" and index + 1 < len(text):
+                nxt = text[index + 1]
+                if nxt == "n":
+                    out.append("\n")
+                elif nxt == "t":
+                    out.append("\t")
+                elif nxt == "r":
+                    out.append("\r")
+                elif nxt == '"':
+                    out.append('"')
+                elif nxt == "\\":
+                    out.append("\\")
+                else:
+                    out.append("\\" + nxt)
+                index += 2
+                continue
+            if ch == '"':
+                rest = text[index + 1:].lstrip()
+                if rest.startswith(","):
+                    rest = rest[1:].lstrip()
+                if rest.startswith("}"):
+                    return "".join(out)
+                if rest.startswith('"'):
+                    close = rest.find('"', 1)
+                    if close != -1 and rest[1:close] in ClaimVsCode.JSON_KEYS:
+                        if rest[close + 1:].lstrip().startswith(":"):
+                            return "".join(out)
+                out.append(ch)
+                index += 1
+                continue
+            out.append(ch)
+            index += 1
+        return "".join(out)
+
     def _parse(self, raw: str) -> tuple:
         cleaned = raw.strip()
         if not cleaned.startswith("{"):
@@ -962,7 +1034,18 @@ class ClaimVsCode(gl.Contract):
                 rationale = "Adjudicated by GenLayer validator consensus."
             return outcome, excerpt, rationale
         except Exception:
+            pass
+
+        outcome = str(ClaimVsCode._salvaged_field(None, cleaned, "outcome") or "").upper().strip()
+        if outcome not in allowed:
             return "INSUFFICIENT_EVIDENCE", "", "Adjudication output was not valid JSON."
+        excerpt = ClaimVsCode._clean_excerpt(
+            None, str(ClaimVsCode._salvaged_field(None, cleaned, "excerpt") or "")
+        )
+        rationale = str(ClaimVsCode._salvaged_field(None, cleaned, "rationale") or "").strip()
+        if not rationale:
+            rationale = "Adjudicated by GenLayer validator consensus."
+        return outcome, excerpt, rationale
 
     def _parse_recheck(self, raw: str) -> tuple:
         cleaned = str(raw).strip()
@@ -981,7 +1064,22 @@ class ClaimVsCode(gl.Contract):
             reason = str(parsed.get("reason", "")).strip()
             return claim_state, verdict_state, reason
         except Exception:
-            return "no", "no", "semantic re-check output was not valid JSON"
+            pass
+
+        claim_state = str(
+            ClaimVsCode._salvaged_field(None, cleaned, "claim_in_document") or "no"
+        ).lower().strip()
+        if claim_state not in ("yes", "paraphrase", "no"):
+            claim_state = "no"
+        verdict_state = str(
+            ClaimVsCode._salvaged_field(None, cleaned, "verdict_consistent") or "no"
+        ).lower().strip()
+        if verdict_state not in ("yes", "no"):
+            verdict_state = "no"
+        reason = str(ClaimVsCode._salvaged_field(None, cleaned, "reason") or "").strip()
+        if not reason and claim_state == "no" and verdict_state == "no":
+            reason = "semantic re-check output was not valid JSON"
+        return claim_state, verdict_state, reason
 
     # ---- views -----------------------------------------------------------
 

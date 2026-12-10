@@ -98,6 +98,17 @@ class ContractHelperTests(unittest.TestCase):
             "ACCEPTED",
         )
 
+    def test_unescaped_quotes_in_a_code_citation_are_recovered(self):
+        broken = (
+            '{"outcome": "CONTRADICTS", "excerpt": "require(ok, "fine, really");\n'
+            '    paused = true;", "rationale": "code pauses transfers"}'
+        )
+        outcome, excerpt, rationale = ClaimVsCode._parse(None, broken)
+        self.assertEqual(outcome, "CONTRADICTS")
+        self.assertIn('require(ok, "fine, really");', excerpt)
+        self.assertIn("paused = true;", excerpt)
+        self.assertEqual(rationale, "code pauses transfers")
+
     def test_pinned_source_parser_accepts_archive_and_commit_sha_only(self):
         self.assertEqual(
             EvidenceValidation._parse_source(
