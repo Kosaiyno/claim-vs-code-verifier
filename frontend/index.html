@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#07040f" />
+  <link rel="icon" type="image/png" href="./src/logo.png" />
+  <link rel="apple-touch-icon" href="./src/logo.png" />
   <title>Claim vs Code Verifier — Evidence Ledger</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,6 +58,10 @@
       width:44px;height:44px;display:grid;place-items:center;border-radius:2px;
       background:var(--lime);color:#05030c;font-weight:700;font-size:13px;letter-spacing:-.04em;
       box-shadow:0 0 0 1px #000, 0 0 26px rgba(200,255,61,.45);
+    }
+    img.brand-mark{
+      display:block;background:transparent;box-shadow:0 0 0 1px var(--line-strong), 0 0 26px rgba(200,255,61,.25);
+      object-fit:cover;
     }
     .brand-name{font-size:15px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1}
     .brand-name small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:var(--muted);margin-top:7px;font-weight:400}
@@ -287,7 +293,7 @@
   <div class="app">
     <header class="masthead">
       <a class="brand" href="#overview">
-        <div class="brand-mark">CV</div>
+        <img class="brand-mark" src="./src/logo.png" alt="Claim vs Code Verifier" width="44" height="44" />
         <div class="brand-name">Claim/Code<small>evidence ledger</small></div>
       </a>
       <nav class="tabs">
