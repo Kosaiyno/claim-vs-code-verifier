@@ -6,11 +6,12 @@ This app pins both sides of that question, proves the evidence is genuine, and t
 has the comparison adjudicated on-chain by GenLayer validators — returning a verdict
 plus the exact lines of code that justify it.
 
-Two Intelligent Contracts · 9 adversarial cases · 25/25 finalized transactions · byte parity confirmed
+Two Intelligent Contracts · 11 adversarial cases · 31/31 finalized transactions · byte parity confirmed
 
-**Live demo:** <https://news-quote-verifier.vercel.app> — the Vercel project still
-carries the old slug; it already serves this build (the bundle points at the
-current `0x41d9c111…` / `0xe8E7CE4F…` contracts).
+**Live demo:** <https://news-quote-verifier.vercel.app> — the Vercel project keeps its
+original slug. The frontend reads its addresses from `frontend/src/contracts.json`,
+which the deploy script rewrites; the current deployment is `0x63E4B953…` /
+`0x0112F3AA…`.
 
 **Contents**
 
@@ -166,7 +167,9 @@ Both stages fetch with line structure preserved and select, deterministically:
    (`def`, `async def`, `class`, `function`, `modifier`, `contract`, `interface`,
    `library`, `struct`, `event`), with plain references as a fallback;
 2. the enclosing block for each match (indentation for Python, brace matching for
-   Solidity, decorators included), up to three blocks;
+   Solidity, decorators included), up to three blocks. If text rendering strips
+   Python indentation, a declaration-boundary fallback keeps the function body
+   instead of stopping at the signature;
 3. a **signature-only index of every declaration in the file**, so a caveat
    outside the focused block is still visible.
 
@@ -219,10 +222,14 @@ get_validation_contract() -> str
 
 **The excerpt rule is what makes the verdict checkable.** For any decisive verdict
 (`SUPPORTED`, `MISLEADING`, `CONTRADICTS`) the adjudicator must return the exact
-contiguous lines of code it relied on. Every validator then independently re-fetches
-the same pinned code and requires that passage verbatim. If it is missing, empty, or
-unreadable, the verdict is downgraded to `INSUFFICIENT_EVIDENCE` instead of being
-stored — so a confident-sounding verdict with no code behind it cannot land.
+contiguous lines of code it relied on, including the implementing body rather than
+a bare signature. Every validator then independently re-fetches the same pinned code
+and requires those lines verbatim. Benign formatting a model may add — markdown
+fences, section headers, `L<n>:` prefixes, elision dots — is stripped first, but
+every remaining line must still exist in the source. If the passage is missing, too
+short to be evidence, empty, or unreadable, the verdict is downgraded to
+`INSUFFICIENT_EVIDENCE` instead of being stored — so a confident-sounding verdict
+with no code behind it cannot land.
 
 **Existence is not correctness.** After the verbatim check, validators run a second,
 independent `prompt_non_comparative` re-check that never sees the leader's rationale.
@@ -231,7 +238,9 @@ It fetches the pinned sources itself and answers two questions:
 1. Does the pinned claim document state the submitted claim, exactly or as a
    faithful paraphrase? If not, the check is `INSUFFICIENT_EVIDENCE` — a
    user-written description cannot silently stand in for the document's claim.
-2. Does the cited code, on its own, justify the proposed verdict? If the passage
+2. Does the code justify the proposed verdict? The cited lines are read inside the
+   surrounding definition that the re-check fetches itself, so a correct verdict is
+   not discarded merely because the leader quoted a short passage — but if the code
    equally supports a different verdict, the result is `INSUFFICIENT_EVIDENCE`.
 
 That closes the gap between "the quoted lines are real" and "the quoted lines
@@ -302,6 +311,7 @@ large-file and irrelevant-document cases. Full raw output is in
 [`deploy/run_summary.json`](deploy/run_summary.json).
 
 <!-- RESULTS_SUMMARY -->
+**Latest run: 31/31 transactions `FINALIZED` with `MAJORITY_AGREE`, 0 errors, 11/11 cases matching their expected outcome.**
 
 | # | Case | Attack / situation | Evidence | Verdict |
 |---|---|---|---|---|
@@ -346,11 +356,11 @@ Explorer: <https://genlayer-explorer.vercel.app>
 
 | Contract | Address | Deploy tx |
 |---|---|---|
-| `EvidenceValidation` | `0x23E96304eF20146BD4f5615163415198271d6976` | `0x20ace97afa8937f89990632e887fac445a8a0f0b5b660fa55fa60ad532c72ebe` |
-| `ClaimVsCode` | `0x1A4be51B43eC943517C97dAfd207413636E55612` | `0x1fd4552d6aff801676eab0b2e194551acb1d535f052bafdfa4aa4a1db7993c44` |
+| `EvidenceValidation` | `0x63E4B9539BE6026763Cc4320588779c7105d2E3a` | `0xf4fe880e63d221694fb0ec4f34da770c8866a9503c02112fe2b0b95d0bae5e29` |
+| `ClaimVsCode` | `0x0112F3AA5b8bCbB4757E8baA49be9302b60260f3` | `0xe814f8d57abfd61749a51d861f2ca84d7854089250ac39e677e1516092415dfa` |
 
 Wiring (`ClaimVsCode.set_validation_contract` → `EvidenceValidation`):
-`0x74151bfbeb1527f2de20c4078443b3366f11e6d98b7a2e6c59d3061bd741b37c`
+`0xee9b2257c342000019095cc10e4638e0fd81d5f011e2ef675b42983ff27dbdfd`
 
 Run `npm run proof` to regenerate [`deploy/proof.json`](deploy/proof.json). It reads
 each contract's deployed source back with `gen_getContractCode`, hashes it, and
@@ -358,15 +368,15 @@ compares it to the local file.
 
 | | `EvidenceValidation` | `ClaimVsCode` |
 |---|---|---|
-| Deployed bytes | 23,856 | 20,383 |
-| sha256 (deployed = local) | `54c44d12ac94c4e7405d22dcd494d5fcfdb2d17aebb3f8b61ed3d0bf34c874ca` | `9b9e8fe9a2f4dfe7181e8d64bf5d83aeeea00293910ee735bb36592ed2e37511` |
+| Deployed bytes | 43,795 | 51,512 |
+| sha256 (deployed = local) | `8cf1ffa070512e2164dc6fe3f87e1c2a5bc46d65b5ee7a6b68eea2ebdb6a5088` | `da218b1836b26d10820315b4a1ccfe7038f7c7ca9fda06576ca5895bd8adb1dc` |
 | Byte parity | yes | yes |
 
 Version pins:
 
 | Item | Value |
 |---|---|
-| Deployment commit (last change to `contracts/`) | `0ac51578abd6f01c9690e0323eff1eb88bb187d2` |
+| Deployment commit (last change to `contracts/`) | `16e2a472cc12fd1f96df537083bfd2b4deb3a1d7` |
 | `genlayer-js` | 2.2.0 |
 | Contract runtime | `py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6` |
 | Runner release | GenVM Python SDK v0.2.1 series — hash introduced in v0.2.1, unchanged in v0.2.4/v0.2.5 ([changelog](https://sdk.genlayer.com/v0.6.0-rc14/executors/v0.2/changelog.html)) |
@@ -402,7 +412,7 @@ scripts/
   run_demo.js               full demo runner (normal, replay, expire modes)
   proof.js                  proof manifest + byte-parity generator
 tests/
-  test_contract_helpers.py  16 unit tests for the contract helpers
+  test_contract_helpers.py  21 unit tests for the contract helpers
   test_transaction_matching.mjs  4 node tests for calldata matching
 ```
 
@@ -452,13 +462,15 @@ npm run test:contracts    # python -m unittest discover -s tests
 npm run test:frontend     # node --test tests/test_transaction_matching.mjs
 ```
 
-Sixteen Python tests cover the deterministic surface: timestamp parsing (including
+Twenty-one Python tests cover the deterministic surface: timestamp parsing (including
 leap days), layered injection detection, pinned-source parsing (commit SHA, branch,
 lookalike host), CDX query encoding, size/injection rejection at submit time, the
-ACCEPTED-only gate, payload-must-match-record, verbatim excerpt checking, anchor
-selection for a late definition, absence claims, declaration-index inclusion,
-claim-document term overlap, the strict verdict enum, bounded registry views,
-claim-keyed idempotency, reassessment, the independent semantic re-check, and
+ACCEPTED-only gate, payload-must-match-record, verbatim excerpt checking (including
+benign formatting tolerance), anchor selection for a late definition, absence claims,
+declaration-index inclusion, claim-document term overlap, the strict verdict enum,
+bounded registry views, claim-keyed idempotency, reassessment, the independent
+semantic re-check, JSON repair for literal line breaks and unescaped quotes in a
+code citation, body recovery when text rendering strips Python indentation, and
 deadline-gated timeouts.
 
 Four Node tests decode real GenLayer calldata and assert that transaction matching

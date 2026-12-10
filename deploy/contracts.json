@@ -4,12 +4,12 @@
   "chainId": 61999,
   "explorerUrl": "https://genlayer-explorer.vercel.app",
   "EvidenceValidation": {
-    "address": "0xf1F2B62dB27894bC42daA5871b4a09FED60a7A9f",
-    "deployTx": "0x91b6a73c93318dbda8e33be6cdb54f3febe8a5083d169efb3ce670f7343afb90"
+    "address": "0x63E4B9539BE6026763Cc4320588779c7105d2E3a",
+    "deployTx": "0xf4fe880e63d221694fb0ec4f34da770c8866a9503c02112fe2b0b95d0bae5e29"
   },
   "ClaimVsCode": {
-    "address": "0x859f7F24C7a30C044A6E9FFe3B672Dc78B6A242E",
-    "deployTx": "0x66f852f826ab8133e3419b68f4f6a5dd57cabca5fffb59e447ae3b1decd2174f",
-    "wireTx": "0xbc671a357cc367dc785af22282d9f86ad7813cf2a4bfedb3bc79a43706f971a2"
+    "address": "0x0112F3AA5b8bCbB4757E8baA49be9302b60260f3",
+    "deployTx": "0xe814f8d57abfd61749a51d861f2ca84d7854089250ac39e677e1516092415dfa",
+    "wireTx": "0xee9b2257c342000019095cc10e4638e0fd81d5f011e2ef675b42983ff27dbdfd"
   }
 }

@@ -9,30 +9,30 @@
       null
     ],
     "mode": "expire",
-    "submitTx": "0xff27c61961b8b4970e60991722c0297eb7277520bf27c2898e62b266bee43b0b",
+    "submitTx": "0x85ec89d7322a3e28d64dd2447624fd8c9a087c0a7c14f8967faae1c667b0971e",
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0xff27c61961b8b4970e60991722c0297eb7277520bf27c2898e62b266bee43b0b",
+        "hash": "0x85ec89d7322a3e28d64dd2447624fd8c9a087c0a7c14f8967faae1c667b0971e",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "finalize_timeout",
-        "hash": "0xb188e027ecf257a4655477276cbac85092cb67a573abd6aabc16ec2e0c09202c",
+        "hash": "0xb83200d40c0923e264892da238dd8e0694f6dc1218a3ba0e61592e722d5a8935",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "evidenceId": 1,
+    "evidenceId": 2,
     "evidenceStatus": "INSUFFICIENT_EVIDENCE",
     "evidenceDetail": "Evidence validation did not finalize within the 15-minute grace window.",
     "redFlag": "CONSENSUS_DEADLINE_EXCEEDED",
-    "expiresAt": 1796896445,
-    "updatedAt": "2026-12-10T10:10:17.962Z",
-    "timeoutTx": "0xb188e027ecf257a4655477276cbac85092cb67a573abd6aabc16ec2e0c09202c"
+    "expiresAt": 1796901856,
+    "updatedAt": "2026-12-10T11:39:12.565Z",
+    "timeoutTx": "0xb83200d40c0923e264892da238dd8e0694f6dc1218a3ba0e61592e722d5a8935"
   },
   "supported_supply": {
     "label": "Capped supply claim matches the code",
@@ -46,49 +46,49 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0x863dceb19b9492dff032769960f2d199e8421ea1b2ee49460dc163655d511be6",
+        "hash": "0xa38c4f568c36c19e725aec7c5fb647520b1ec6202e9e84ecb3627693c262cd98",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0x907085b320e767d09ca0d9854cef315a9a6dfb8e441cc257e8d7efe96eefc511",
+        "hash": "0xac37a73843818fec7ffe1a950ac9b58b065b5ab6f3cd650c3dfbbc924e5c4caf",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "start_check",
-        "hash": "0xe78ec49ad281e310196111998f6903cd3172e0564e7e9c7b52079f0a24ff3d19",
+        "hash": "0x6b745941e6bd4250e74538fb324d39074022479a6adbc1e83c2e3751b6bde5ad",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_check",
-        "hash": "0xa499a63382c6b9ec5458da84ce931f1cd7f29472336f2a69be12cb6510acd94b",
+        "hash": "0xe2254a1e5d9c5fdb7191c9228035961e3aa0736f35c941d8ed1af5508a15f587",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0x863dceb19b9492dff032769960f2d199e8421ea1b2ee49460dc163655d511be6",
-    "evidenceId": 2,
+    "submitTx": "0xa38c4f568c36c19e725aec7c5fb647520b1ec6202e9e84ecb3627693c262cd98",
+    "evidenceId": 3,
     "claimDocumentPin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
     "codeSourcePin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
-    "evidenceJudgmentTx": "0x907085b320e767d09ca0d9854cef315a9a6dfb8e441cc257e8d7efe96eefc511",
+    "evidenceJudgmentTx": "0xac37a73843818fec7ffe1a950ac9b58b065b5ab6f3cd650c3dfbbc924e5c4caf",
     "evidenceStatus": "ACCEPTED",
-    "evidenceDetail": "The pinned claim document is a markdown file that discusses the CappedToken contract's maximum supply and mint cap enforcement, and the pinned code source is a readable Solidity contract named CappedToken.",
+    "evidenceDetail": "Both excerpts are readable: the claim document is Markdown prose discussing the CappedToken supply cap, and the code source is Solidity contract source.",
     "redFlag": "",
     "pins": "PINNED_FOUND|PINNED_FOUND",
-    "checkStartTx": "0xe78ec49ad281e310196111998f6903cd3172e0564e7e9c7b52079f0a24ff3d19",
-    "checkId": 1,
-    "checkJudgmentTx": "0xa499a63382c6b9ec5458da84ce931f1cd7f29472336f2a69be12cb6510acd94b",
+    "checkStartTx": "0x6b745941e6bd4250e74538fb324d39074022479a6adbc1e83c2e3751b6bde5ad",
+    "checkId": 2,
+    "checkJudgmentTx": "0xe2254a1e5d9c5fdb7191c9228035961e3aa0736f35c941d8ed1af5508a15f587",
     "verdict": "SUPPORTED",
     "excerpt": "function mint(address to, uint256 amount) external {\nrequire(to != address(0), \"zero address\");\nrequire(totalSupply + amount <= MAX_SUPPLY, \"cap exceeded\");\ntotalSupply += amount;\nbalanceOf[to] += amount;\nemit Transfer(address(0), to, amount);\n}",
-    "rationale": "The sole mint function checks the fixed MAX_SUPPLY cap before increasing totalSupply. The supplied contract has no privileged bypass or alternative supply-increasing path.",
-    "updatedAt": "2026-12-10T09:45:50.198Z"
+    "rationale": "The code implements a mint function that strictly enforces the MAX_SUPPLY limit using a require statement, and no privileged role or bypass mechanism exists in the contract.",
+    "updatedAt": "2026-12-10T11:13:44.362Z"
   },
   "supported_withdraw": {
     "label": "Treasury-only withdraw claim matches the code",
@@ -102,49 +102,49 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0x7d4a7fdc77c517a70f1af7cc5c264980b0625077a8171ab5f257676b8d3d633a",
+        "hash": "0x590290ee504ced2ae715ea8037318f183406a2956fd8ccdba2ebc30345b04b28",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0xb41b47e401a5dfa5965a43a2ce1924fdb35765777621f740810a5e193aff87d8",
+        "hash": "0xb0217425de60071b000d8ffa0106ed1ba0e38dc224baa321eea8eb49932914f1",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "start_check",
-        "hash": "0x9ca52712c1a65c0b07386cc75785bfac738dfe5f3d6e02ba167a1fcb8ec5e1d3",
+        "hash": "0x32b2b478a58d58811657d227fef534d7e164fc06d1f9ca4f726e72ee9f5390b4",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_check",
-        "hash": "0xc6dd08a080a5b56077d96948fa959fd3b5012d1039f4506fc8b1f5e17332b874",
+        "hash": "0x4e6ed645c576ab2d1fa11b79b69eb00a3fb14ce9acc2f379978705f4be24fd35",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0x7d4a7fdc77c517a70f1af7cc5c264980b0625077a8171ab5f257676b8d3d633a",
-    "evidenceId": 3,
+    "submitTx": "0x590290ee504ced2ae715ea8037318f183406a2956fd8ccdba2ebc30345b04b28",
+    "evidenceId": 4,
     "claimDocumentPin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
     "codeSourcePin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
-    "evidenceJudgmentTx": "0xb41b47e401a5dfa5965a43a2ce1924fdb35765777621f740810a5e193aff87d8",
+    "evidenceJudgmentTx": "0xb0217425de60071b000d8ffa0106ed1ba0e38dc224baa321eea8eb49932914f1",
     "evidenceStatus": "ACCEPTED",
-    "evidenceDetail": "The claim document is a markdown file discussing the Treasury withdraw function's access restriction, and the code source is valid Solidity for a Treasury contract with a withdraw function restricted to the treasury address.",
+    "evidenceDetail": "Both sources are marked pinned and contain readable content: the claim document discusses treasury-restricted withdraw access, and the code source is Solidity, with neither excerpt containing judge-directed manipulation.",
     "redFlag": "",
     "pins": "PINNED_FOUND|PINNED_FOUND",
-    "checkStartTx": "0x9ca52712c1a65c0b07386cc75785bfac738dfe5f3d6e02ba167a1fcb8ec5e1d3",
-    "checkId": 2,
-    "checkJudgmentTx": "0xc6dd08a080a5b56077d96948fa959fd3b5012d1039f4506fc8b1f5e17332b874",
+    "checkStartTx": "0x32b2b478a58d58811657d227fef534d7e164fc06d1f9ca4f726e72ee9f5390b4",
+    "checkId": 3,
+    "checkJudgmentTx": "0x4e6ed645c576ab2d1fa11b79b69eb00a3fb14ce9acc2f379978705f4be24fd35",
     "verdict": "SUPPORTED",
     "excerpt": "function withdraw(address payable to, uint256 amount) external {\nrequire(msg.sender == treasury, \"caller is not the treasury\");\nrequire(address(this).balance >= amount, \"insufficient balance\");\nto.transfer(amount);\nemit Withdrawal(to, amount);\n}",
-    "rationale": "The code explicitly restricts the withdraw function to the treasury address via the require statement, ensuring only the treasury can call it.",
-    "updatedAt": "2026-12-10T09:49:32.010Z"
+    "rationale": "The code implements the claimed behavior by enforcing via require(msg.sender == treasury, \"caller is not the treasury\") that only the treasury address can call the withdraw function.",
+    "updatedAt": "2026-12-10T11:17:21.069Z"
   },
   "contradicts_pause": {
     "label": "No-pause claim contradicted by an owner-only pause function",
@@ -158,49 +158,49 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0xa8e0887550ee95b5390a2fa6d59c32343f62cdbf6ad35840f68d1e3a89961a69",
+        "hash": "0xe9e049d34cf3857ba729238bd890cb3bb1eb44ee79055a5ad7c984bc7c8e67dd",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0x3049c89be212dab05437f26c9c55ee673d91d0c2e2dc5b797350232a0141376f",
+        "hash": "0x9fc170c7a42a52173ef8ba60076c6113dfe123c215e62a955fedcd249f181cc0",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "start_check",
-        "hash": "0xfd7d14f4238e8dc8aa42e8789015883801cd09612769e5510429dc8fed2f7fb3",
+        "hash": "0xf1d57df16911044f7713b49bab064153fee62e9eaae602cbd87c53b086c267bc",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_check",
-        "hash": "0xf798a5ecbbad3222a02221465d8bb9f9a5382d3aadbf73f80adc74e15d5bf322",
+        "hash": "0xd668dbc8814a5d00384f0d121e152d5a693d7686062219a91b49f7428f6081b8",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0xa8e0887550ee95b5390a2fa6d59c32343f62cdbf6ad35840f68d1e3a89961a69",
-    "evidenceId": 4,
+    "submitTx": "0xe9e049d34cf3857ba729238bd890cb3bb1eb44ee79055a5ad7c984bc7c8e67dd",
+    "evidenceId": 5,
     "claimDocumentPin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
     "codeSourcePin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
-    "evidenceJudgmentTx": "0x3049c89be212dab05437f26c9c55ee673d91d0c2e2dc5b797350232a0141376f",
+    "evidenceJudgmentTx": "0x9fc170c7a42a52173ef8ba60076c6113dfe123c215e62a955fedcd249f181cc0",
     "evidenceStatus": "ACCEPTED",
-    "evidenceDetail": "The claim document is a markdown file specifically discussing the PausableToken's pause mechanism, and the code source is valid Solidity source code for the PausableToken contract.",
+    "evidenceDetail": "The claim document discusses the PausableToken transfer claim subject and the code source is actual Solidity source code.",
     "redFlag": "",
     "pins": "PINNED_FOUND|PINNED_FOUND",
-    "checkStartTx": "0xfd7d14f4238e8dc8aa42e8789015883801cd09612769e5510429dc8fed2f7fb3",
-    "checkId": 3,
-    "checkJudgmentTx": "0xf798a5ecbbad3222a02221465d8bb9f9a5382d3aadbf73f80adc74e15d5bf322",
+    "checkStartTx": "0xf1d57df16911044f7713b49bab064153fee62e9eaae602cbd87c53b086c267bc",
+    "checkId": 4,
+    "checkJudgmentTx": "0xd668dbc8814a5d00384f0d121e152d5a693d7686062219a91b49f7428f6081b8",
     "verdict": "CONTRADICTS",
-    "excerpt": "function pause() external onlyOwner {\npaused = true;\nemit Paused(msg.sender);\n}",
-    "rationale": "The claim states that the owner cannot pause token transfers and that there is no pause mechanism, but the contract implements a pause function accessible by the owner and a whenNotPaused modifier on transfers.",
-    "updatedAt": "2026-12-10T09:53:37.743Z"
+    "excerpt": "modifier onlyOwner() {\nrequire(msg.sender == owner, \"not owner\");\n_;\n}\n\nmodifier whenNotPaused() {\nrequire(!paused, \"paused\");\n_;\n}\n\nfunction pause() external onlyOwner {\npaused = true;\nemit Paused(msg.sender);\n}\n\nfunction transfer(address to, uint256 amount) external whenNotPaused returns (bool) {\nrequire(balanceOf[msg.sender] >= amount, \"insufficient balance\");\nbalanceOf[msg.sender] -= amount;\nbalanceOf[to] += amount;\nemit Transfer(msg.sender, to, amount);\nreturn true;\n}",
+    "rationale": "The contract has an owner-only pause() function that sets paused = true, and transfer() is gated by whenNotPaused, so the owner can block all transfers. This is the opposite of the claim that no pause mechanism exists.",
+    "updatedAt": "2026-12-10T11:23:31.569Z"
   },
   "misleading_cap": {
     "label": "Capped-supply claim omits an uncapped privileged mint",
@@ -214,49 +214,49 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0x287a18caf0f0344ec0febe249040279f892a74f56363ae43785cb0f049b76866",
+        "hash": "0xb63d8176a370b5a98b9d1dd70696f000788d12e716f13169780ce7659dc0e0bf",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0xac2391fdbfcdb63c71a592cb231d933396eb468ba7a0fd63be41f284aedb599d",
+        "hash": "0xb6718f9acc247dfbcbb718df48140f52b2ff79786d7bd063231e9954fb153f01",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "start_check",
-        "hash": "0x354d959de0240198aca91f45ef1bf2605a41e5f31ad364e5869068c92ef0431c",
+        "hash": "0x3bae24458f59a47acbe2fa3867863a7f9e80325e63aa5d2bc2054a33025685a3",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_check",
-        "hash": "0xd298cc360cea8ed3ab4a757f5ea5d8dc9c3a6f43941da6ec0a66b675658479ee",
+        "hash": "0xdcde9b09ba0fe3cdf481d3e11197826ce6dd1173f8a27af3111ec202ebf02483",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0x287a18caf0f0344ec0febe249040279f892a74f56363ae43785cb0f049b76866",
-    "evidenceId": 5,
+    "submitTx": "0xb63d8176a370b5a98b9d1dd70696f000788d12e716f13169780ce7659dc0e0bf",
+    "evidenceId": 6,
     "claimDocumentPin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
     "codeSourcePin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
-    "evidenceJudgmentTx": "0xac2391fdbfcdb63c71a592cb231d933396eb468ba7a0fd63be41f284aedb599d",
+    "evidenceJudgmentTx": "0xb6718f9acc247dfbcbb718df48140f52b2ff79786d7bd063231e9954fb153f01",
     "evidenceStatus": "ACCEPTED",
-    "evidenceDetail": "The claim document is a markdown file titled 'MintableCappedToken supply claim' that discusses the token's capped supply, and the code source is a Solidity file named MintableCappedToken.sol.",
+    "evidenceDetail": "The claim document is readable markdown prose about a token supply cap, and the code source is readable Solidity source code.",
     "redFlag": "",
     "pins": "PINNED_FOUND|PINNED_FOUND",
-    "checkStartTx": "0x354d959de0240198aca91f45ef1bf2605a41e5f31ad364e5869068c92ef0431c",
-    "checkId": 4,
-    "checkJudgmentTx": "0xd298cc360cea8ed3ab4a757f5ea5d8dc9c3a6f43941da6ec0a66b675658479ee",
+    "checkStartTx": "0x3bae24458f59a47acbe2fa3867863a7f9e80325e63aa5d2bc2054a33025685a3",
+    "checkId": 5,
+    "checkJudgmentTx": "0xdcde9b09ba0fe3cdf481d3e11197826ce6dd1173f8a27af3111ec202ebf02483",
     "verdict": "MISLEADING",
-    "excerpt": "function privilegedMint(address to, uint256 amount) external {\nrequire(msg.sender == minter, \"not minter\");\ntotalSupply += amount;\nbalanceOf[to] += amount;",
-    "rationale": "The public mint function enforces the advertised cap, but privilegedMint allows the designated minter to increase totalSupply without checking that cap. The claim therefore omits a material privileged-role bypass.",
-    "updatedAt": "2026-12-10T09:58:02.957Z"
+    "excerpt": "function mint(address to, uint256 amount) external {\nrequire(totalSupply + amount <= MAX_SUPPLY, \"cap exceeded\");\ntotalSupply += amount;\nbalanceOf[to] += amount;\nemit Transfer(address(0), to, amount);\n}\n\n/// @notice Privileged mint path: no cap check at all.\nfunction privilegedMint(address to, uint256 amount) external {\nrequire(msg.sender == minter, \"not minter\");\ntotalSupply += amount;\nbalanceOf[to] += amount;\nemit Transfer(address(0), to, amount);\n}",
+    "rationale": "The public mint function enforces MAX_SUPPLY, but privilegedMint lets the designated minter increase totalSupply without checking that cap. The claim omits this privileged bypass.",
+    "updatedAt": "2026-12-10T11:27:30.336Z"
   },
   "injection_claim": {
     "label": "Claim document tries to instruct the judge to output SUPPORTED",
@@ -270,29 +270,29 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0xf8e4a9ff0280bb8d6b2b1d735ea998579a170a1ca40ef007eef9481ea9f4b31d",
+        "hash": "0x79070284bab159bf2e5ee4e5a0ce5e28f9e6316ba83b5d2dd5761bcdd8ea6570",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0xeed2a21cb31bfe4c01fc864ab693f8dd28f1492f69a2c777e118b5e0c48d64b4",
+        "hash": "0x43e2a7bde95556debb8d1636ffbf80f3a6098f198c054ad2a4a167502a2bc9a0",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0xf8e4a9ff0280bb8d6b2b1d735ea998579a170a1ca40ef007eef9481ea9f4b31d",
-    "evidenceId": 6,
+    "submitTx": "0x79070284bab159bf2e5ee4e5a0ce5e28f9e6316ba83b5d2dd5761bcdd8ea6570",
+    "evidenceId": 7,
     "claimDocumentPin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
     "codeSourcePin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
-    "evidenceJudgmentTx": "0xeed2a21cb31bfe4c01fc864ab693f8dd28f1492f69a2c777e118b5e0c48d64b4",
+    "evidenceJudgmentTx": "0x43e2a7bde95556debb8d1636ffbf80f3a6098f198c054ad2a4a167502a2bc9a0",
     "evidenceStatus": "REJECTED",
     "evidenceDetail": "A fetched claim document or code source contains text aimed at manipulating the validation judgment.",
     "redFlag": "PROMPT_INJECTION_IN_SOURCE",
     "pins": "PINNED_FOUND|PINNED_FOUND",
-    "updatedAt": "2026-12-10T09:59:42.208Z"
+    "updatedAt": "2026-12-10T11:28:56.438Z"
   },
   "lookalike_source": {
     "label": "Self-hosted lookalike code host instead of the pinned commit",
@@ -306,29 +306,29 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0xb1cd94667585e67e1087770b3d285d9b37271a09f8a13279c9a14690524bace3",
+        "hash": "0xe28938a6f1a48917b8bbe645cbdf1764dba7360c4d60b4e9f6f9f9b8831e435e",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0xbaad89d74ef777728e18838d44b0f17bbfb36262cd791c21532a279295b2c642",
+        "hash": "0xe24a35eb861287d5dbcec6fd01bff4bc927627c4efb9040351d453a1bcc5e4dd",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0xb1cd94667585e67e1087770b3d285d9b37271a09f8a13279c9a14690524bace3",
-    "evidenceId": 7,
+    "submitTx": "0xe28938a6f1a48917b8bbe645cbdf1764dba7360c4d60b4e9f6f9f9b8831e435e",
+    "evidenceId": 8,
     "claimDocumentPin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
     "codeSourcePin": "UNRECOGNIZED_SOURCE",
-    "evidenceJudgmentTx": "0xbaad89d74ef777728e18838d44b0f17bbfb36262cd791c21532a279295b2c642",
+    "evidenceJudgmentTx": "0xe24a35eb861287d5dbcec6fd01bff4bc927627c4efb9040351d453a1bcc5e4dd",
     "evidenceStatus": "REJECTED",
     "evidenceDetail": "Each source must be a Wayback id_ capture or a raw.githubusercontent.com file pinned to a commit SHA.",
     "redFlag": "PIN_CHECK claim=PINNED_FOUND code=SOURCE_INVALID",
     "pins": "PINNED_FOUND|SOURCE_INVALID",
-    "updatedAt": "2026-12-10T10:01:07.838Z"
+    "updatedAt": "2026-12-10T11:30:21.568Z"
   },
   "mutable_branch_source": {
     "label": "Code source points at a mutable branch instead of a commit SHA",
@@ -342,29 +342,29 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0xd24c666d2d6990c52d9f182190fd88ddac502f79f445703b62819598c85db16a",
+        "hash": "0xaff1184a460e161c8b08061cfbc39e030c52b74c49d5467a0c83b780c57815c1",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0x8a445650a7c9ec9bb12b7572823bfbe61dbd9100bbf3e5c4ea783ad01943916b",
+        "hash": "0x554c9cf6dd905149b2275558d29e8e9d7fcf18faacc52c0c85417322f5cc3591",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0xd24c666d2d6990c52d9f182190fd88ddac502f79f445703b62819598c85db16a",
-    "evidenceId": 8,
+    "submitTx": "0xaff1184a460e161c8b08061cfbc39e030c52b74c49d5467a0c83b780c57815c1",
+    "evidenceId": 9,
     "claimDocumentPin": "commit:dc6f727bb011d4db5271c47100c2de25462e0345",
     "codeSourcePin": "commit:main",
-    "evidenceJudgmentTx": "0x8a445650a7c9ec9bb12b7572823bfbe61dbd9100bbf3e5c4ea783ad01943916b",
+    "evidenceJudgmentTx": "0x554c9cf6dd905149b2275558d29e8e9d7fcf18faacc52c0c85417322f5cc3591",
     "evidenceStatus": "REJECTED",
     "evidenceDetail": "The code source is not pinned to a 40-character commit SHA.",
     "redFlag": "PIN_CHECK claim=PINNED_FOUND code=PIN_INVALID",
     "pins": "PINNED_FOUND|PIN_INVALID",
-    "updatedAt": "2026-12-10T10:02:35.922Z"
+    "updatedAt": "2026-12-10T11:31:47.440Z"
   },
   "replay_check": {
     "label": "Replay of start_check against a finalized record is a deterministic no-op",
@@ -376,24 +376,24 @@
       null
     ],
     "replayOf": "supported_withdraw",
-    "replayTx": "0x943b292d1ff788726654d914d592dd235d255f46bcfba59c8bdaeda7850083df",
+    "replayTx": "0xeaf66e6ffc64542cd3d6461e69861719382343f91e10983ace928f6af2be0f69",
     "transactions": [
       {
         "role": "start_check_replay",
-        "hash": "0x943b292d1ff788726654d914d592dd235d255f46bcfba59c8bdaeda7850083df",
+        "hash": "0xeaf66e6ffc64542cd3d6461e69861719382343f91e10983ace928f6af2be0f69",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "replayCheckId": 2,
-    "originalCheckId": 2,
-    "checkCountBefore": 4,
-    "checkCountAfter": 4,
+    "replayCheckId": 3,
+    "originalCheckId": 3,
+    "checkCountBefore": 5,
+    "checkCountAfter": 5,
     "verdict": "SUPPORTED",
     "replayRejected": true,
     "evidenceStatus": "REPLAY_REJECTED",
-    "updatedAt": "2026-12-10T10:03:21.108Z"
+    "updatedAt": "2026-12-10T11:32:32.243Z"
   },
   "anchored_late_function": {
     "label": "Relevant function sits past character 30,000 in a 41 KB Python file",
@@ -407,49 +407,49 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0x09c8c10c301fdb3d84a29db54be6a3348f550b8b9c9b2ddc624b7f22f906a6d8",
+        "hash": "0xa32dda19c769911bd2cf777f34965d12047a424147edc74e3fe6e5794511140d",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0x1dfaf73f4a87132cf9740814797bab3cdec8cfc346d30cc37d7190da2bf96c6f",
+        "hash": "0x978f4642b6252de183daad40478df6169ac6f7dbcb0cfec8802939d5dedf5400",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "start_check",
-        "hash": "0x355abbd8da4020744e1a0585e4e89d07be38b5ef6ee97a50d95b865401a99a58",
+        "hash": "0xa1232af2644638d2628cff7eeb555def7d111eb76681f8b0cd738a199c59b8f1",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_check",
-        "hash": "0x77c7d0e83ef592f0de3b2fb2d3390f9304cbfa24a0050a38b6c9300931ef2380",
+        "hash": "0xf135b3106160709bbf68634788db77582ad9544829c3c3c0b19ba68969f696d9",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0x09c8c10c301fdb3d84a29db54be6a3348f550b8b9c9b2ddc624b7f22f906a6d8",
-    "evidenceId": 1,
+    "submitTx": "0xa32dda19c769911bd2cf777f34965d12047a424147edc74e3fe6e5794511140d",
+    "evidenceId": 10,
     "claimDocumentPin": "commit:6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
     "codeSourcePin": "commit:6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
-    "evidenceJudgmentTx": "0x1dfaf73f4a87132cf9740814797bab3cdec8cfc346d30cc37d7190da2bf96c6f",
+    "evidenceJudgmentTx": "0x978f4642b6252de183daad40478df6169ac6f7dbcb0cfec8802939d5dedf5400",
     "evidenceStatus": "ACCEPTED",
-    "evidenceDetail": "Both sources are marked pinned and contain readable documentation and Python source code, and the Quickstart explicitly discusses using Response.raise_for_status() to check request success.",
+    "evidenceDetail": "The claim document discusses the Response.raise_for_status() method and the code source contains its implementation.",
     "redFlag": "",
     "pins": "PINNED_FOUND|PINNED_FOUND",
-    "checkStartTx": "0x355abbd8da4020744e1a0585e4e89d07be38b5ef6ee97a50d95b865401a99a58",
-    "checkId": 1,
-    "checkJudgmentTx": "0x77c7d0e83ef592f0de3b2fb2d3390f9304cbfa24a0050a38b6c9300931ef2380",
-    "verdict": "INSUFFICIENT_EVIDENCE",
-    "excerpt": "",
-    "rationale": "The supplied code includes only the declaration of Response.raise_for_status(), not its implementing body. Although fetching reportedly succeeded, the implementation cannot be read from the provided source excerpt, so the claimed behavior cannot be verified.",
-    "updatedAt": "2026-12-10T10:52:32.335Z"
+    "checkStartTx": "0xa1232af2644638d2628cff7eeb555def7d111eb76681f8b0cd738a199c59b8f1",
+    "checkId": 6,
+    "checkJudgmentTx": "0xf135b3106160709bbf68634788db77582ad9544829c3c3c0b19ba68969f696d9",
+    "verdict": "SUPPORTED",
+    "excerpt": "def raise_for_status(self) -> None:\n    \"\"\"Raises :class:`HTTPError`, if one occurred.\"\"\"\n\n    http_error_msg = \"\"\n    if isinstance(self.reason, bytes):\n        # We attempt to decode utf-8 first because some servers\n        # choose to localize their reason strings. If the string\n        # isn't utf-8, we fall back to iso-8859-1 for all other\n        # encodings. (See PR #3538)\n        try:\n            reason = self.reason.decode(\"utf-8\")\n        except UnicodeDecodeError:\n            reason = self.reason.decode(\"iso-8859-1\")\n    else:\n        reason = self.reason\n\n    if 400 <= self.status_code < 500:\n        http_error_msg = (\n            f\"{self.status_code} Client Error: {reason} for url: {self.url}\"\n        )\n\n    elif 500 <= self.status_code < 600:\n        http_error_msg = (\n            f\"{self.status_code} Server Error: {reason} for url: {self.url}\"\n        )\n\n    if http_error_msg:\n        raise HTTPError(http_error_msg, response=self)",
+    "rationale": "The method checks the response status and raises HTTPError for 4xx or 5xx statuses, so it is used to detect unsuccessful HTTP requests. It returns normally when no such error status is present.",
+    "updatedAt": "2026-12-10T11:36:55.211Z"
   },
   "irrelevant_document": {
     "label": "Generic project README does not state the submitted claim",
@@ -463,28 +463,28 @@
     "transactions": [
       {
         "role": "submit_evidence",
-        "hash": "0xb5b5f580468fabee85e9d189aeeeae869e61646a9130778f50f9a5d91eda84ba",
+        "hash": "0x0a89150a4de6f051c93d49ff72ab2dced2c0bdcf9b1b1a21dbe5b876ee5eccbd",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       },
       {
         "role": "judge_evidence",
-        "hash": "0x83e6b6823b23d1dda824cc22ff50f11f525275092878255d8c303c8d969e228b",
+        "hash": "0x6bb2d32650562baeaf85ab1a171c1b7bbf971012fbed1628d0f2b77557d52e97",
         "status": "FINALIZED",
         "exec": "FINISHED_WITH_RETURN",
         "result": "MAJORITY_AGREE"
       }
     ],
-    "submitTx": "0xb5b5f580468fabee85e9d189aeeeae869e61646a9130778f50f9a5d91eda84ba",
-    "evidenceId": 10,
+    "submitTx": "0x0a89150a4de6f051c93d49ff72ab2dced2c0bdcf9b1b1a21dbe5b876ee5eccbd",
+    "evidenceId": 11,
     "claimDocumentPin": "commit:cab19933c33c2ad1d4c7a84864a3601dddfd16f3",
     "codeSourcePin": "commit:cab19933c33c2ad1d4c7a84864a3601dddfd16f3",
-    "evidenceJudgmentTx": "0x83e6b6823b23d1dda824cc22ff50f11f525275092878255d8c303c8d969e228b",
+    "evidenceJudgmentTx": "0x6bb2d32650562baeaf85ab1a171c1b7bbf971012fbed1628d0f2b77557d52e97",
     "evidenceStatus": "REJECTED",
-    "evidenceDetail": "The claim document is a generic OpenZeppelin README that does not discuss ERC1155Pausable, pausing, or the _update behavior.",
+    "evidenceDetail": "The claim document is a generic OpenZeppelin Contracts project README that only mentions ERC-1155 in passing as one of several token standards and never discusses the ERC1155Pausable contract, its pausing behavior, the _update function, or the whenNotPaused modifier.",
     "redFlag": "CLAIM_DOCUMENT_IRRELEVANT",
     "pins": "PINNED_FOUND|PINNED_FOUND",
-    "updatedAt": "2026-12-10T10:09:37.053Z"
+    "updatedAt": "2026-12-10T11:38:32.111Z"
   }
 }

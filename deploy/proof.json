@@ -4,35 +4,35 @@
   "networkKey": "studionet",
   "chainId": 61999,
   "explorerUrl": "https://genlayer-explorer.vercel.app",
-  "generatedAt": "2026-12-10T09:27:36.261Z",
-  "deploymentCommit": "0ac51578abd6f01c9690e0323eff1eb88bb187d2",
-  "proofCommit": "620c8a7777a801e471f2062b62f98b8e53844cd6",
+  "generatedAt": "2026-12-10T11:49:52.324Z",
+  "deploymentCommit": "16e2a472cc12fd1f96df537083bfd2b4deb3a1d7",
+  "proofCommit": "16e2a472cc12fd1f96df537083bfd2b4deb3a1d7",
   "contracts": [
     {
       "name": "EvidenceValidation",
-      "address": "0xbFCc616A79E8B1B994F98e301AA69e98271d4b84",
+      "address": "0x63E4B9539BE6026763Cc4320588779c7105d2E3a",
       "sourceFile": "contracts/evidence_validation.py",
-      "deployedByteSize": 40805,
-      "localByteSize": 40805,
-      "deployedSha256": "25680045623df0667066aab7978b84f966fdc2f06811d3d397f9d7a581b000af",
-      "localSha256": "25680045623df0667066aab7978b84f966fdc2f06811d3d397f9d7a581b000af",
+      "deployedByteSize": 43795,
+      "localByteSize": 43795,
+      "deployedSha256": "8cf1ffa070512e2164dc6fe3f87e1c2a5bc46d65b5ee7a6b68eea2ebdb6a5088",
+      "localSha256": "8cf1ffa070512e2164dc6fe3f87e1c2a5bc46d65b5ee7a6b68eea2ebdb6a5088",
       "byteParity": true,
       "genvmRunner": "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
-      "sourceLastCommit": "0ac51578abd6f01c9690e0323eff1eb88bb187d2",
-      "deployTx": "0xd34d372d9195406936a1e55695fd2d055b7f18904b9ade3416e459393100146e"
+      "sourceLastCommit": "16e2a472cc12fd1f96df537083bfd2b4deb3a1d7",
+      "deployTx": "0xf4fe880e63d221694fb0ec4f34da770c8866a9503c02112fe2b0b95d0bae5e29"
     },
     {
       "name": "ClaimVsCode",
-      "address": "0xBE277Beb50607B50547257F466171d8998a0C91A",
+      "address": "0x0112F3AA5b8bCbB4757E8baA49be9302b60260f3",
       "sourceFile": "contracts/claim_vs_code.py",
-      "deployedByteSize": 43407,
-      "localByteSize": 43407,
-      "deployedSha256": "618626803a1a5e16f71795eff8def56e20ea551064214daab338d8920daec7e4",
-      "localSha256": "618626803a1a5e16f71795eff8def56e20ea551064214daab338d8920daec7e4",
+      "deployedByteSize": 51512,
+      "localByteSize": 51512,
+      "deployedSha256": "da218b1836b26d10820315b4a1ccfe7038f7c7ca9fda06576ca5895bd8adb1dc",
+      "localSha256": "da218b1836b26d10820315b4a1ccfe7038f7c7ca9fda06576ca5895bd8adb1dc",
       "byteParity": true,
       "genvmRunner": "1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
-      "sourceLastCommit": "c785891355b07213bb083081565b80abd47b369c",
-      "deployTx": "0xb2f6607bf812761e8f05babd1e81eeb4305471cb388b4c6d02de1bdf33f8b8a6"
+      "sourceLastCommit": "16e2a472cc12fd1f96df537083bfd2b4deb3a1d7",
+      "deployTx": "0xe814f8d57abfd61749a51d861f2ca84d7854089250ac39e677e1516092415dfa"
     }
   ],
   "runtime": {
@@ -45,8 +45,8 @@
   "wiring": {
     "contract": "ClaimVsCode",
     "method": "set_validation_contract",
-    "evidenceAddress": "0xbFCc616A79E8B1B994F98e301AA69e98271d4b84",
-    "tx": "0xc1983ac98b501f1ee869fd95f8f4358345bfeb657dbc29ce6884859b8335450a"
+    "evidenceAddress": "0x63E4B9539BE6026763Cc4320588779c7105d2E3a",
+    "tx": "0xee9b2257c342000019095cc10e4638e0fd81d5f011e2ef675b42983ff27dbdfd"
   },
   "sdks": {
     "genlayerJs": "2.2.0",
