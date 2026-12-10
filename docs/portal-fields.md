@@ -44,13 +44,22 @@ A user supplies three things:
 Two contracts run in order.
 
 **Contract #1, `EvidenceValidation`** answers one narrow question: is this a
-genuine, independently pinned document-and-code pair, or a self-hosted or doctored
-lookalike? Deterministic code rejects a lookalike host
-(`raw.githubusercontent.com.evil.example`), a mutable branch (`main`), oversized
-input, and prompt-injection markers before any model runs. Wayback sources are
-confirmed against the CDX index. Only after that does a scoped model judgment run,
-and it is explicitly forbidden from judging whether the claim is true — that is
-contract #2's job. It records `ACCEPTED`, `REJECTED`, or `INSUFFICIENT_EVIDENCE`.
+genuine, independently pinned document-and-code pair that is actually about the
+submitted claim, or a self-hosted or doctored lookalike? Deterministic code rejects
+a lookalike host (`raw.githubusercontent.com.evil.example`), a mutable branch
+(`main`), oversized input, and prompt-injection markers before any model runs.
+Wayback sources are confirmed against the CDX index. Only after that does a scoped
+model judgment run, and it is explicitly forbidden from judging whether the claim is
+true — that is contract #2's job. The document must also be relevant: a real but
+generic README that never mentions the claim's subject is rejected with
+`CLAIM_DOCUMENT_IRRELEVANT`. It records `ACCEPTED`, `REJECTED`, or
+`INSUFFICIENT_EVIDENCE`.
+
+Code excerpts are selected deterministically rather than cut from the first N
+characters: claim identifiers are matched to Python/Solidity definitions, the
+enclosing block is extracted, and a signature-only index of every declaration in
+the file is included. That is why a function at character 31,748 of a 41 KB file
+is still found, while a caveat in a different function remains visible.
 
 **Contract #2, `ClaimVsCode`** can only be entered with an `ACCEPTED` record, and
 its message payload must match that record field-for-field. It re-fetches both
@@ -68,6 +77,14 @@ lines the adjudicator relied on. Each validator then independently re-fetches th
 same pinned code and checks those lines appear verbatim; if they do not, the
 verdict is downgraded to `INSUFFICIENT_EVIDENCE` rather than stored.
 
+A second, independent validator re-check then asks whether the pinned claim
+document actually states the submitted claim, and whether the cited code on its
+own justifies the proposed verdict. If the claim is absent from the document, or
+the passage equally supports another verdict, the result is
+`INSUFFICIENT_EVIDENCE`. This prevents a user-entered description from standing in
+for the document's claim, and keeps excerpt authenticity separate from reasoning
+quality.
+
 Both contracts use a 15-minute grace window. A judgment cannot start after its
 deadline; after it, any wallet can call `finalize_timeout` to record
 `INSUFFICIENT_EVIDENCE`, so a pending record can never be stuck forever.
@@ -76,12 +93,12 @@ deadline; after it, any wallet can call `finalize_timeout` to record
 
 | Contract | Address | Deploy tx |
 |---|---|---|
-| `EvidenceValidation` | `0x41d9c111f25969CC3f950C5d5f66a268eDB1C972` | `0xc62192ba345077dd8ff2323c0a631e29bd2f92a0b5fd6ba3b22785c3458f43da` |
-| `ClaimVsCode` | `0xe8E7CE4fb27D2087eF67611a662b8F92f17bCF5a` | `0x03dc5438805bb7253a7b705ba8f355f105dc839047c0c64cd918f49b8394fd58` |
+| `EvidenceValidation` | `0x23E96304eF20146BD4f5615163415198271d6976` | `0x20ace97afa8937f89990632e887fac445a8a0f0b5b660fa55fa60ad532c72ebe` |
+| `ClaimVsCode` | `0x1A4be51B43eC943517C97dAfd207413636E55612` | `0x1fd4552d6aff801676eab0b2e194551acb1d535f052bafdfa4aa4a1db7993c44` |
 
 Wiring tx (`ClaimVsCode.set_validation_contract` →
-`0x41d9c111f25969CC3f950C5d5f66a268eDB1C972`):
-`0x522cc1cf7caa781dd74d13349a3d970be8c7649da68e48fe26398c4fc24e5482`
+`0x23E96304eF20146BD4f5615163415198271d6976`):
+`0x74151bfbeb1527f2de20c4078443b3366f11e6d98b7a2e6c59d3061bd741b37c`
 
 Explorer: <https://genlayer-explorer.vercel.app>
 

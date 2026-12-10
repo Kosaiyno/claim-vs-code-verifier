@@ -5,6 +5,7 @@ import {
 import { getAddress } from 'viem';
 import contracts from './contracts.json';
 import demoRuns from './demo.json';
+import { decodeCalldata, transactionMatchesCall } from './transactions.js';
 
 const NETWORK_KEY = contracts.networkKey || 'studionet';
 const chain = chains[NETWORK_KEY];
@@ -216,27 +217,6 @@ function renderRecords(records, errorMessage = '', stale = false, partial = fals
 }
 
 let loadInFlight = false;
-function decodeCallData(encoded) {
-  if (typeof encoded !== 'string') return '';
-  try {
-    const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  } catch {
-    return '';
-  }
-}
-
-function transactionMatchesCall(entry, toAddress, methodName, args, fromAddress) {
-  const { transaction, callData } = entry;
-  if (
-    !transaction ||
-    typeof transaction !== 'object' ||
-    String(transaction.to_address || '').toLowerCase() !== toAddress.toLowerCase() ||
-    (fromAddress && String(transaction.from_address || '').toLowerCase() !== fromAddress.toLowerCase())
-  ) return false;
-
-  return [methodName, ...args].every(value => callData.includes(String(value)));
-}
 
 async function discoverTransactionLinks(records) {
   let evidenceTransactions;
@@ -257,7 +237,7 @@ async function discoverTransactionLinks(records) {
 
   const decodeTransactions = transactions => transactions.map(transaction => ({
     transaction,
-    callData: decodeCallData(transaction?.data?.calldata)
+    decoded: decodeCalldata(transaction?.data?.calldata)
   }));
   const decodedEvidenceTransactions = decodeTransactions(evidenceTransactions);
   const decodedCheckTransactions = decodeTransactions(checkTransactions);

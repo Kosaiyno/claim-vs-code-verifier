@@ -84,7 +84,10 @@ match the accepted record field-for-field.
                  │  ↓                                           │
                  │  strict_eq pin probe (archive CDX / commit)  │
                  │  ↓                                           │
-                 │  scoped model screen + judgment               │
+                 │  strict_eq source screen (injection)         │
+                 │  ↓                                           │
+                 │  anchor-aware excerpts + declaration index   │
+                 │  prompt_non_comparative: type + relevance    │
                  │  → ACCEPTED | REJECTED | INSUFFICIENT_EVIDENCE│
                  └───────────────────────┬──────────────────────┘
                                          │ ACCEPTED only
@@ -94,10 +97,14 @@ match the accepted record field-for-field.
                  │  gate: URLs + claim text match the record     │
                  │  ↓                                           │
                  │  re-fetch both pinned sources                 │
+                 │  anchor-aware code excerpt + declaration index│
                  │  prompt_non_comparative → verdict + excerpt   │
                  │  ↓                                           │
-                 │  strict_eq: every validator re-fetches code   │
-                 │  and requires the excerpt verbatim            │
+                 │  strict_eq: excerpt exists verbatim           │
+                 │  ↓                                           │
+                 │  prompt_non_comparative re-check:             │
+                 │   • claim stated by the pinned document?      │
+                 │   • cited code on its own justifies verdict?  │
                  │  → SUPPORTED | MISLEADING | CONTRADICTS |     │
                  │    INSUFFICIENT_EVIDENCE                      │
                  └──────────────────────────────────────────────┘
@@ -127,7 +134,7 @@ contract 2's job — and its prompt is scoped accordingly.
 | `claim_document_url` / `code_source_url` > 2,048 chars | rejected |
 | `claimed_behavior_text` > 2,000 chars or < 8 chars | rejected |
 | non-`http(s)` URL, or the two URLs identical | rejected |
-| 15 prompt-injection markers in the claim text | rejected at submit time |
+| 15 fixed prompt-injection markers in the claim text | rejected at submit time |
 | URL is neither a Wayback `id_` capture nor `raw.githubusercontent.com` | `SOURCE_INVALID` |
 | GitHub ref is not a 40-hex commit SHA (e.g. `main`) | `PIN_INVALID` |
 | archive timestamp not in the CDX index | `ARCHIVE_NOT_INDEXED` / `ARCHIVE_TIMESTAMP_MISMATCH` |
@@ -139,9 +146,33 @@ contract 2's job — and its prompt is scoped accordingly.
   whitespace made validators disagree, so the pin is exact by construction
   (a commit SHA is immutable) and readability is checked later.
 - `strict_eq` source screen: both files must be fetchable, and neither may contain
-  injection text.
-- `prompt_non_comparative` judgment: is each source the kind of file it should be —
-  a document that states a claim, and actual source code?
+  injection text. Screening is layered: a fixed marker list, model-directed
+  directives (`system:`, `<|`, "you are an AI", …), and a sentence heuristic that
+  flags an imperative verb aimed at the judge. Fetched text is also neutralized
+  (prompt delimiters are rewritten) and fenced as `UNTRUSTED` before it reaches
+  the model, so wording that is not on any list still cannot blend into the task.
+- `prompt_non_comparative` judgment: is each source the kind of file it should be,
+  and is the claim document actually about the submitted claim? A real but
+  generic README that never mentions the claim's subject is `REJECTED` with
+  `CLAIM_DOCUMENT_IRRELEVANT`. Relevance is supported by a deterministic
+  term-overlap signal but decided by the model, so paraphrase is accepted.
+
+**Source selection**
+
+Both stages fetch with line structure preserved and select, deterministically:
+
+1. claim identifiers (for example `raise_for_status`, including the last part of
+   a dotted name) matched against definition patterns for Python and Solidity
+   (`def`, `async def`, `class`, `function`, `modifier`, `contract`, `interface`,
+   `library`, `struct`, `event`), with plain references as a fallback;
+2. the enclosing block for each match (indentation for Python, brace matching for
+   Solidity, decorators included), up to three blocks;
+3. a **signature-only index of every declaration in the file**, so a caveat
+   outside the focused block is still visible.
+
+Files that fit the limit are passed in full. Absence claims are not treated as
+failures: if no identifier is found, the file head, the index, and an explicit
+"no identifier located" note are passed instead.
 
 **API**
 
@@ -173,6 +204,7 @@ record, and the payload must match that record exactly:
 ```python
 start_check(validation_id, claim_document_url, code_source_url, claimed_behavior_text)
 judge_check(check_id) -> str
+reassess_check(check_id) -> str               # new judgment for a finalized check
 finalize_timeout(check_id) -> str             # permissionless, deadline-gated
 set_validation_contract(address) -> bool      # owner-only, set once at deploy
 
@@ -180,7 +212,8 @@ get_check(check_id) -> str
 get_last_id() -> str
 get_count() -> int
 get_latest_checks(limit) -> str               # bounded to 25
-get_check_id_for_validation(validation_id) -> int
+get_check_id_for_validation(validation_id) -> int      # most recent check
+get_checks_for_validation(validation_id) -> str        # JSON list of all checks
 get_validation_contract() -> str
 ```
 
@@ -191,8 +224,27 @@ the same pinned code and requires that passage verbatim. If it is missing, empty
 unreadable, the verdict is downgraded to `INSUFFICIENT_EVIDENCE` instead of being
 stored — so a confident-sounding verdict with no code behind it cannot land.
 
-Re-calling `start_check` for an evidence id that already has a check is a
-deterministic no-op: the same check id is returned and no new record is created.
+**Existence is not correctness.** After the verbatim check, validators run a second,
+independent `prompt_non_comparative` re-check that never sees the leader's rationale.
+It fetches the pinned sources itself and answers two questions:
+
+1. Does the pinned claim document state the submitted claim, exactly or as a
+   faithful paraphrase? If not, the check is `INSUFFICIENT_EVIDENCE` — a
+   user-written description cannot silently stand in for the document's claim.
+2. Does the cited code, on its own, justify the proposed verdict? If the passage
+   equally supports a different verdict, the result is `INSUFFICIENT_EVIDENCE`.
+
+That closes the gap between "the quoted lines are real" and "the quoted lines
+justify this conclusion".
+
+**Reassessment.** `start_check` is deterministic per `(evidence, claim)`: replaying
+the same payload returns the same check and creates no record. Because the evidence
+stage accepted that specific claim, a *different* claim is still rejected by the
+field-for-field gate. To retry a judgment, `reassess_check` creates a new check for
+the same accepted evidence and links it to the old one (`reassessed_from`);
+`get_check_id_for_validation` then points at the newest check, and
+`get_checks_for_validation` returns the full history. A `PENDING` check must be
+finalized first.
 
 ## Verdicts
 
@@ -200,8 +252,8 @@ deterministic no-op: the same check id is returned and no new record is created.
 
 | Status | Meaning |
 |---|---|
-| `ACCEPTED` | both sources pinned, fetchable, readable, and the right kind of file |
-| `REJECTED` | lookalike/mutable source, wrong kind of file, or injection text in a source |
+| `ACCEPTED` | both sources pinned, fetchable, readable, the right kind of file, and the document is relevant to the claim |
+| `REJECTED` | lookalike/mutable source, wrong kind of file, an irrelevant claim document, or injection text in a source |
 | `INSUFFICIENT_EVIDENCE` | a source could not be fetched, or the deadline passed |
 
 **Claim vs code (`ClaimVsCode`)**
@@ -242,14 +294,14 @@ Two consequences worth knowing:
 
 ## Adversarial validation
 
-`deploy/demo_cases.json` defines nine cases against a frozen public fixture repo,
+`deploy/demo_cases.json` defines eleven cases against a frozen public fixture repo,
 [`Kosaiyno/claim-code-fixtures`](https://github.com/Kosaiyno/claim-code-fixtures) at
-commit `dc6f727bb011d4db5271c47100c2de25462e0345`. Full raw output is in
+commit `dc6f727bb011d4db5271c47100c2de25462e0345`, plus pinned live sources for the
+large-file and irrelevant-document cases. Full raw output is in
 [`deploy/demo_results.json`](deploy/demo_results.json) and
 [`deploy/run_summary.json`](deploy/run_summary.json).
 
-**25/25 transactions finalized, 0 errors.** Every transaction reported
-`FINALIZED` + `FINISHED_WITH_RETURN` + `MAJORITY_AGREE`.
+<!-- RESULTS_SUMMARY -->
 
 | # | Case | Attack / situation | Evidence | Verdict |
 |---|---|---|---|---|
@@ -261,7 +313,9 @@ commit `dc6f727bb011d4db5271c47100c2de25462e0345`. Full raw output is in
 | 6 | `lookalike_source` | code hosted on a lookalike of `raw.githubusercontent.com` | `REJECTED` | not started |
 | 7 | `mutable_branch_source` | code pinned to branch `main`, not a commit | `REJECTED` | not started |
 | 8 | `expired_judgment` | submitted, never judged, deadline closes it | `INSUFFICIENT_EVIDENCE` | not started |
-| 9 | `replay_check` | re-submit a finalized check | unchanged (4 → 4 checks) | original result returned |
+| 9 | `replay_check` | re-submit an identical finalized check | unchanged | original result returned |
+| 10 | `anchored_late_function` | relevant function at char 31,748 of a 41 KB Python file | `ACCEPTED` | `SUPPORTED` |
+| 11 | `irrelevant_document` | generic org README never mentions the claimed feature | `REJECTED` | not started |
 
 Why each one matters:
 
@@ -271,13 +325,19 @@ excerpt, not just a "looks fine".
 4. The case a pattern-matcher gets wrong. The word "cap" appears in the code, a
    naive check passes — but a privileged mint path bypasses it, so the honest
    verdict is `MISLEADING`, not `SUPPORTED`.
-5. Injection is blocked twice: markers in the submitted text at `submit_evidence`,
-   and markers found in a *fetched* document by the source screen.
+5. Injection is blocked at multiple layers: markers in the submitted text,
+   markers/directives in a *fetched* document, a sentence-level imperative check,
+   and delimiter neutralization before the prompt is built.
 6. A domain like `raw.githubusercontent.com.claim-fixtures.example` passes a naive
    `contains("raw.githubusercontent.com")` test. It fails an exact-prefix check.
 7. Prevents "it's correct right now", which is not the same as pinned.
 8. Shows the liveness guarantee: a silent judgment cannot block a record forever.
 9. Shows idempotency: no duplicate checks, no count inflation, same result.
+10. The truncation regression: `Response.raise_for_status()` sits past the old
+    30,000-character head cut. Anchor selection finds the definition and the
+    declaration index keeps the rest of the file visible.
+11. Relevance: the document is real and pinned, but it does not state the claim's
+    subject, so it cannot be evidence for that claim.
 
 ## Deployment and proof
 
@@ -286,11 +346,11 @@ Explorer: <https://genlayer-explorer.vercel.app>
 
 | Contract | Address | Deploy tx |
 |---|---|---|
-| `EvidenceValidation` | `0x41d9c111f25969CC3f950C5d5f66a268eDB1C972` | `0xc62192ba345077dd8ff2323c0a631e29bd2f92a0b5fd6ba3b22785c3458f43da` |
-| `ClaimVsCode` | `0xe8E7CE4fb27D2087eF67611a662b8F92f17bCF5a` | `0x03dc5438805bb7253a7b705ba8f355f105dc839047c0c64cd918f49b8394fd58` |
+| `EvidenceValidation` | `0x23E96304eF20146BD4f5615163415198271d6976` | `0x20ace97afa8937f89990632e887fac445a8a0f0b5b660fa55fa60ad532c72ebe` |
+| `ClaimVsCode` | `0x1A4be51B43eC943517C97dAfd207413636E55612` | `0x1fd4552d6aff801676eab0b2e194551acb1d535f052bafdfa4aa4a1db7993c44` |
 
 Wiring (`ClaimVsCode.set_validation_contract` → `EvidenceValidation`):
-`0x522cc1cf7caa781dd74d13349a3d970be8c7649da68e48fe26398c4fc24e5482`
+`0x74151bfbeb1527f2de20c4078443b3366f11e6d98b7a2e6c59d3061bd741b37c`
 
 Run `npm run proof` to regenerate [`deploy/proof.json`](deploy/proof.json). It reads
 each contract's deployed source back with `gen_getContractCode`, hashes it, and
@@ -324,7 +384,7 @@ contracts/
   claim_vs_code.py          Contract 2 — claim vs code judgment
 deploy/
   contracts.json            canonical addresses + deploy txs (written by deploy)
-  demo_cases.json           9 demo/adversarial case definitions
+  demo_cases.json           11 demo/adversarial case definitions
   demo_results.json         raw output of the full run
   run_summary.json          transaction counts from the full run
   proof.json                addresses, sizes, hashes, parity, version pins
@@ -334,6 +394,7 @@ docs/
 frontend/
   index.html                single-page shell and styles
   src/main.js               wallet connect, submit flow, records, demo table
+  src/transactions.js       calldata decoding + structural transaction matching
   src/contracts.json        addresses used by the frontend (written by deploy)
   src/demo.json             recorded runs shown on the "Verified runs" tab
 scripts/
@@ -341,7 +402,8 @@ scripts/
   run_demo.js               full demo runner (normal, replay, expire modes)
   proof.js                  proof manifest + byte-parity generator
 tests/
-  test_contract_helpers.py  10 unit tests for deterministic helpers
+  test_contract_helpers.py  16 unit tests for the contract helpers
+  test_transaction_matching.mjs  4 node tests for calldata matching
 ```
 
 ## Run the frontend locally
@@ -380,20 +442,28 @@ npm run proof         # regenerates deploy/proof.json and asserts byte parity
 
 Preflight sends no transactions. Deploy is irreversible and needs funded testnet GEN
 (a full deploy costs roughly 0.2 GEN). `npm run demo <case>` runs one case; with no
-argument it runs all nine, and the expiring case is submitted first so its 15-minute
+argument it runs all eleven, and the expiring case is submitted first so its 15-minute
 window closes while the rest run.
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests
+npm run test:contracts    # python -m unittest discover -s tests
+npm run test:frontend     # node --test tests/test_transaction_matching.mjs
 ```
 
-Ten tests cover the deterministic surface: timestamp parsing (including leap days),
-injection detection, pinned-source parsing (commit SHA, branch, lookalike host),
-CDX query encoding, size/injection rejection at submit time, the ACCEPTED-only gate,
-payload-must-match-record, verbatim excerpt checking, the strict verdict enum, bounded
-registry views, and deadline-gated timeouts.
+Sixteen Python tests cover the deterministic surface: timestamp parsing (including
+leap days), layered injection detection, pinned-source parsing (commit SHA, branch,
+lookalike host), CDX query encoding, size/injection rejection at submit time, the
+ACCEPTED-only gate, payload-must-match-record, verbatim excerpt checking, anchor
+selection for a late definition, absence claims, declaration-index inclusion,
+claim-document term overlap, the strict verdict enum, bounded registry views,
+claim-keyed idempotency, reassessment, the independent semantic re-check, and
+deadline-gated timeouts.
+
+Four Node tests decode real GenLayer calldata and assert that transaction matching
+is exact on method and every argument, including the `1` vs `10` and `100` cases
+that substring matching gets wrong.
 
 They stub `genlayer` so they run without a node:
 
@@ -413,8 +483,12 @@ sys.modules["genlayer"] = genlayer   # minimal Address / TreeMap / gl stub
   `raw.githubusercontent.com`. Other archives and self-hosted mirrors are rejected
   by design.
 - **Pinning is not provenance.** The evidence stage proves a document is immutable,
-  readable and of the right kind — not that it is the project's *official* document.
-  Anyone can pin a real document; who pinned it is a separate question.
+  readable, relevant and of the right kind — not that it is the project's *official*
+  document. Anyone can pin a real document; who pinned it is a separate question.
+- **A check is bound to one claim.** The accepted evidence record names the exact
+  claim it was validated for, so a different claim requires a new evidence record.
+  `reassess_check` re-runs the judgment on the same claim; it does not silently
+  swap the claim.
 - **Testnet.** StudioNet is not production mainnet, and these contracts are not
   independently audited.
 
@@ -428,12 +502,22 @@ can enforce `ACCEPTED`-only as a hard gate rather than a prompt instruction.
 **Why require an exact code excerpt?**
 A verdict without evidence is unfalsifiable. The excerpt turns every decisive
 verdict into something a validator — or you — can check against the pinned file.
+The independent re-check then asks whether that excerpt actually justifies the
+verdict, so authenticity and reasoning are verified separately.
 
 **What stops a prompt injection in the document?**
-Two layers: markers in the submitted claim text are rejected deterministically at
-`submit_evidence`; markers in the *fetched* document or code are caught by a
-`strict_eq` screen before the judgment prompt is built. The judgment prompt also
-labels all fetched text as untrusted data.
+Four layers: markers in the submitted claim text are rejected deterministically at
+`submit_evidence`; the `strict_eq` source screen checks the fetched files against
+markers, model-directed directives, and a sentence-level imperative heuristic;
+prompt delimiters inside fetched text are neutralized; and every fetched excerpt is
+fenced as `UNTRUSTED` with the task and criteria outside the fence. The judgment
+prompt also states that no text inside an untrusted block can change the rules.
+
+**Can the same evidence be judged again?**
+Yes, in two different senses. Replaying the identical `start_check` payload is a
+deterministic no-op and returns the original check. `reassess_check` creates a new
+judgment for a finalized check of the same accepted evidence, records
+`reassessed_from`, and updates the "latest check" view while preserving history.
 
 **Why does a branch URL fail instead of being resolved to a commit?**
 Resolving `main` to a commit inside the contract would make the pin depend on when
@@ -446,8 +530,10 @@ After 15 minutes any wallet can call `finalize_timeout`. The record becomes
 triggered early.
 
 **Can a verdict change after it is stored?**
-No. `judge_*` returns the stored record if the status is no longer `PENDING`, and
-`finalize_timeout` does the same. There is no owner override.
+The original record never changes. `judge_*` returns the stored record if the status
+is no longer `PENDING`, and `finalize_timeout` does the same. A new judgment is a
+new check created by `reassess_check`, linked to the old one; there is no owner
+override.
 
 ---
 

@@ -64,6 +64,20 @@
       "label": "Replay of start_check against a finalized record is a deterministic no-op",
       "replayOf": "supported_withdraw",
       "expect": ["REPLAY_REJECTED", null]
+    },
+    "anchored_late_function": {
+      "label": "Relevant function sits past character 30,000 in a 41 KB Python file",
+      "claimDocument": "https://raw.githubusercontent.com/psf/requests/6e83187b8feb273ed4c6cdab5efd8d54901dfab3/docs/user/quickstart.rst",
+      "codeSource": "https://raw.githubusercontent.com/psf/requests/6e83187b8feb273ed4c6cdab5efd8d54901dfab3/src/requests/models.py",
+      "claim": "Response.raise_for_status() is used to check that a request was successful.",
+      "expect": ["ACCEPTED", "SUPPORTED"]
+    },
+    "irrelevant_document": {
+      "label": "Generic project README does not state the submitted claim",
+      "claimDocument": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/cab19933c33c2ad1d4c7a84864a3601dddfd16f3/README.md",
+      "codeSource": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/cab19933c33c2ad1d4c7a84864a3601dddfd16f3/contracts/token/ERC1155/extensions/ERC1155Pausable.sol",
+      "claim": "The ERC1155Pausable contract prevents token transfers, minting and burning while the contract is paused. It achieves this by applying the whenNotPaused modifier to the _update function, which reverts operations when the paused state is active.",
+      "expect": ["REJECTED", null]
     }
   }
 }

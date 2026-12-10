@@ -10,6 +10,8 @@
     "preflight": "node scripts/deploy.js --preflight",
     "deploy": "node scripts/deploy.js",
     "demo": "node scripts/run_demo.js",
+    "test:contracts": "python -m unittest discover -s tests",
+    "test:frontend": "node --test tests/test_transaction_matching.mjs",
     "proof": "node scripts/proof.js"
   },
   "dependencies": {
